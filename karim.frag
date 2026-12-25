@@ -105,3 +105,9 @@ CONFIG_DEBUG_INFO_BTF=y
 CONFIG_IKCONFIG=y
 CONFIG_IKCONFIG_PROC=y
 
+# apparmor
+CONFIG_SECURITY_APPARMOR=y
+CONFIG_AUDIT=y
+CONFIG_LSM="landlock,lockdown,yama,integrity,apparmor,bpf"
+
+
