@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+failures=0
+
+pass() {
+  printf '[PASS] %s\n' "$1"
+}
+
+fail() {
+  printf '[FAIL] %s\n' "$1"
+  failures=$((failures + 1))
+}
+
+check_sysctl() {
+  local key="$1"
+  local expected="$2"
+  local actual
+
+  if ! actual="$(sysctl -n "$key" 2>/dev/null)"; then
+    fail "sysctl $key tidak ditemukan"
+    return
+  fi
+
+  if [[ "$actual" == "$expected" ]]; then
+    pass "sysctl $key = $actual"
+  else
+    fail "sysctl $key = $actual (diharapkan: $expected)"
+  fi
+}
+
+echo "=== Pemeriksaan Pasca-Boot linux-radova ==="
+
+# 1. Versi kernel: harus berakhiran -radova, tanpa tkg dan tanpa -dirty
+krel="$(uname -r)"
+if [[ "$krel" == *-radova ]] && [[ "$krel" != *tkg* ]] && [[ "$krel" != *-dirty* ]]; then
+  pass "uname -r = $krel"
+else
+  fail "uname -r = $krel (diharapkan berakhiran -radova tanpa tkg/-dirty)"
+fi
+
+# 2. Modul & perangkat NTSYNC untuk gaming Proton/Wine
+if [[ -c /dev/ntsync ]]; then
+  pass "/dev/ntsync aktif sebagai character device"
+else
+  fail "/dev/ntsync tidak tersedia (cek /etc/modules-load.d/ntsync.conf)"
+fi
+
+# 3. Perangkat zram0 & algoritma kompresi zstd
+if command -v zramctl >/dev/null 2>&1; then
+  zram_line="$(zramctl --noheadings --output NAME,ALGORITHM,DISKSIZE /dev/zram0 2>/dev/null || true)"
+  if [[ -n "$zram_line" ]] && [[ "$zram_line" == *zstd* ]]; then
+    pass "zramctl: $zram_line"
+  else
+    fail "zram0 belum aktif atau tidak memakai zstd (output: ${zram_line:-kosong})"
+  fi
+else
+  fail "perintah zramctl tidak ditemukan (pasang util-linux)"
+fi
+
+# 4. Nilai sysctl untuk zram dan batas user_namespaces
+check_sysctl "vm.swappiness" "180"
+check_sysctl "vm.watermark_boost_factor" "0"
+check_sysctl "vm.watermark_scale_factor" "125"
+check_sysctl "vm.page-cluster" "0"
+check_sysctl "user.max_user_namespaces" "16384"
+
+# 5. Opsional: pastikan zswap nonaktif agar tidak kompres ganda dengan zram
+if [[ -r /sys/module/zswap/parameters/enabled ]]; then
+  zswap_state="$(< /sys/module/zswap/parameters/enabled)"
+  if [[ "$zswap_state" == "N" ]]; then
+    pass "zswap nonaktif (enabled=N)"
+  else
+    fail "zswap masih aktif (enabled=$zswap_state; tambahkan zswap.enabled=0 di bootloader)"
+  fi
+fi
+
+echo "=== Selesai: $failures kegagalan ==="
+exit $((failures > 0 ? 1 : 0))
