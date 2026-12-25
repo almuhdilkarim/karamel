@@ -1,0 +1,278 @@
+name: Build Kernel linux-radova
+
+on:
+  workflow_dispatch:
+    inputs:
+      kernel_version:
+        description: 'Seri versi kernel linux-tkg (contoh: 6.19 atau 7.0; kosongkan untuk default repo)'
+        required: false
+        default: ''
+  push:
+    paths:
+      - '.github/workflows/build-linux-radova.yml'
+      - 'radova-ai.myfrag'
+
+permissions:
+  contents: read
+
+jobs:
+  build-kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    container:
+      image: archlinux:latest
+      options: --privileged
+
+    steps:
+      - name: Bersihkan ruang disk runner
+        run: |
+          rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/android || true
+          df -h
+
+      - name: Checkout repo distro (opsional jika radova-ai.myfrag disimpan di repo)
+        uses: actions/checkout@v4
+
+      - name: Siapkan toolchain build Arch Linux (LLVM/Clang + ccache)
+        run: |
+          sed -i 's/^#ParallelDownloads.*/ParallelDownloads = 10/' /etc/pacman.conf
+          pacman -Syu --noconfirm --needed \
+            base-devel git curl ccache clang lld llvm bc cpio gettext \
+            libelf pahole perl python rust rust-bindgen rust-src tar xz zstd
+          useradd -m -s /bin/bash builder
+          echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
+          chmod 440 /etc/sudoers.d/builder
+
+      - name: Pulihkan cache ccache
+        uses: actions/cache@v4
+        with:
+          path: /home/builder/.cache/ccache
+          key: radova-ccache-${{ inputs.kernel_version || 'default' }}-${{ github.run_id }}
+          restore-keys: |
+            radova-ccache-${{ inputs.kernel_version || 'default' }}-
+            radova-ccache-
+
+      - name: Clone linux-tkg dan terapkan config linux-radova
+        env:
+          INPUT_KVER: ${{ inputs.kernel_version }}
+        run: |
+          su - builder -c '
+            set -euo pipefail
+            mkdir -p /home/builder/.cache/ccache
+            git clone --depth=1 https://github.com /home/builder/linux-tkg
+          '
+
+          cat <<'EOF' > /home/builder/radova-ai.myfrag
+          # 1. Identitas kernel tanpa prefix tkg
+          CONFIG_LOCALVERSION="-radova"
+          # CONFIG_LOCALVERSION_AUTO is not set
+
+          # 2. Responsivitas & scheduler ala CachyOS
+          CONFIG_PREEMPT=y
+          CONFIG_PREEMPT_DYNAMIC=y
+          CONFIG_SCHED_CLASS_EXT=y
+          CONFIG_BPF_SYSCALL=y
+          CONFIG_BPF_JIT=y
+          CONFIG_TRANSPARENT_HUGEPAGE=y
+          CONFIG_TRANSPARENT_HUGEPAGE_MADVISE=y
+          CONFIG_LRU_GEN=y
+          CONFIG_LRU_GEN_ENABLED=y
+
+          # 3. Dukungan GPU lintas vendor (desktop campuran + AI lokal ROCm/Xe/NPU)
+          CONFIG_DRM_AMDGPU=m
+          CONFIG_HSA_AMD=y
+          CONFIG_HSA_AMD_SVM=y
+          CONFIG_DRM_I915=m
+          CONFIG_DRM_XE=m
+          CONFIG_DRM_NOUVEAU=m
+          CONFIG_DRM_SIMPLEDRM=y
+          CONFIG_DRM_ACCEL=y
+          CONFIG_DRM_ACCEL_IVPU=m
+          CONFIG_HMM_MIRROR=y
+          CONFIG_ZONE_DEVICE=y
+          CONFIG_DEVICE_PRIVATE=y
+
+          # 4. Penyimpanan, filesystem, & opsi scheduler cadangan Kyber
+          CONFIG_BLK_DEV_NVME=y
+          CONFIG_SATA_AHCI=y
+          CONFIG_BTRFS_FS=y
+          CONFIG_EXT4_FS=y
+          CONFIG_ZRAM=m
+          CONFIG_CRYPTO_ZSTD=y
+          CONFIG_ZRAM_BACKEND_ZSTD=y
+          CONFIG_MQ_IOSCHED_KYBER=m
+
+          # 5. Diagnostik crash & sandbox harness agent Omarchy
+          CONFIG_COREDUMP=y
+          CONFIG_ELF_CORE=y
+          CONFIG_USER_NS=y
+          CONFIG_CGROUPS=y
+          CONFIG_MEMCG=y
+
+          # 6. Hardening ringan rekomendasi KSPP + AppArmor
+          CONFIG_STRICT_KERNEL_RWX=y
+          CONFIG_STRICT_MODULE_RWX=y
+          CONFIG_SLAB_FREELIST_HARDENED=y
+          CONFIG_SLAB_FREELIST_RANDOM=y
+          CONFIG_SHUFFLE_PAGE_ALLOCATOR=y
+          CONFIG_HARDENED_USERCOPY=y
+          CONFIG_RANDOMIZE_KSTACK_OFFSET_DEFAULT=y
+          CONFIG_INIT_ON_ALLOC_DEFAULT_ON=y
+          # CONFIG_INIT_ON_FREE_DEFAULT_ON is not set
+          CONFIG_CFI_CLANG=y
+          CONFIG_SHADOW_CALL_STACK=y
+          CONFIG_SECURITY_YAMA=y
+          CONFIG_SECURITY_LANDLOCK=y
+          CONFIG_SECURITY_LOCKDOWN_LSM=y
+          CONFIG_SECURITY_APPARMOR=y
+          CONFIG_AUDIT=y
+          CONFIG_LSM="landlock,lockdown,yama,integrity,apparmor,bpf"
+          CONFIG_LOCK_DOWN_KERNEL_FORCE_NONE=y
+          CONFIG_BPF_UNPRIV_DEFAULT_OFF=y
+          # CONFIG_X86_VSYSCALL_EMULATION is not set
+          # CONFIG_KEXEC is not set
+          # CONFIG_KEXEC_FILE is not set
+
+          # 7. Gaming modern (Proton/Wine NTSYNC, controller, audio USB latensi rendah)
+          CONFIG_NTSYNC=m
+          CONFIG_FUTEX=y
+          CONFIG_FUTEX_PI=y
+          CONFIG_HIDRAW=y
+          CONFIG_UHID=y
+          CONFIG_USB_HIDDEV=y
+          CONFIG_JOYSTICK_XPAD=m
+          CONFIG_HID_SONY=m
+          CONFIG_HID_PLAYSTATION=m
+          CONFIG_HID_NINTENDO=m
+
+          # 8. AI lokal & I/O cepat (streaming bobot model LLM & dataset besar)
+          CONFIG_IO_URING=y
+          CONFIG_FUSE_FS=m
+          CONFIG_SQUASHFS=m
+          CONFIG_SQUASHFS_ZSTD=y
+
+          # 9. Development (Docker/Podman/Distrobox, KVM/QEMU, GPU passthrough, debugging)
+          CONFIG_OVERLAY_FS=m
+          CONFIG_BRIDGE=m
+          CONFIG_VETH=m
+          CONFIG_NETFILTER=y
+          CONFIG_NF_TABLES=m
+          CONFIG_VIRTUALIZATION=y
+          CONFIG_KVM=m
+          CONFIG_KVM_INTEL=m
+          CONFIG_KVM_AMD=m
+          CONFIG_VFIO=m
+          CONFIG_VFIO_PCI=m
+          CONFIG_PERF_EVENTS=y
+          CONFIG_DEBUG_INFO_BTF=y
+          CONFIG_IKCONFIG=y
+          CONFIG_IKCONFIG_PROC=y
+
+          # 10. Efisiensi daya & baterai (desktop hemat idle + laptop)
+          CONFIG_X86_INTEL_PSTATE=y
+          CONFIG_X86_AMD_PSTATE=y
+          CONFIG_X86_AMD_PSTATE_DEFAULT_MODE=3
+          CONFIG_CPU_FREQ_GOV_SCHEDUTIL=y
+          CONFIG_PM_RUNTIME=y
+          CONFIG_PCIEASPM=y
+          CONFIG_PCIEASPM_DEFAULT=y
+          CONFIG_SND_HDA_POWER_SAVE_DEFAULT=1
+
+          # 11. Audio lintas perangkat (HDA motherboard, HDMI/DP, USB DAC, Bluetooth)
+          CONFIG_SOUND=y
+          CONFIG_SND=m
+          CONFIG_SND_HRTIMER=m
+          CONFIG_SND_SEQUENCER=m
+          CONFIG_SND_HDA_INTEL=m
+          CONFIG_SND_HDA_CODEC_REALTEK=m
+          CONFIG_SND_HDA_CODEC_HDMI=m
+          CONFIG_SND_HDA_RECONFIG=y
+          CONFIG_SND_HDA_HWDEP=y
+          CONFIG_SND_USB_AUDIO=m
+          CONFIG_SND_SOC=m
+          CONFIG_SND_SOC_SOF_TOPLEVEL=y
+          CONFIG_BT=m
+          CONFIG_BT_RFCOMM=m
+          CONFIG_BT_HCIBTUSB=m
+
+          # 12. Kriptografi pasca-kuantum (verifikasi tanda tangan modul ML-DSA / FIPS 204)
+          CONFIG_CRYPTO_MLDSA=y
+          CONFIG_MODULE_SIG=y
+          CONFIG_MODULE_SIG_SHA512=y
+          EOF
+
+          # Jika file radova-ai.myfrag ada di root repo, pakai file dari repo
+          if [[ -f radova-ai.myfrag ]]; then
+            cp radova-ai.myfrag /home/builder/radova-ai.myfrag
+          fi
+
+          cd /home/builder/linux-tkg
+          sed -i 's/^_distro=.*/_distro="Arch"/' customization.cfg
+          sed -i 's/^_custom_pkgbase=.*/_custom_pkgbase="linux-radova"/' customization.cfg
+          sed -i 's/^_kernel_localversion=.*/_kernel_localversion="-radova"/' customization.cfg
+          sed -i 's/^_processor_opt=.*/_processor_opt="generic"/' customization.cfg
+          sed -i 's/^_modprobeddb=.*/_modprobeddb="false"/' customization.cfg
+          sed -i 's/^_cpusched=.*/_cpusched="bore"/' customization.cfg
+          sed -i 's/^_compiler=.*/_compiler="llvm"/' customization.cfg
+          sed -i 's/^_lto_mode=.*/_lto_mode="thin"/' customization.cfg
+          sed -i 's/^_timer_freq=.*/_timer_freq="1000"/' customization.cfg
+          sed -i 's/^_tickless=.*/_tickless="2"/' customization.cfg
+          sed -i 's/^_default_cpu_gov=.*/_default_cpu_gov="schedutil"/' customization.cfg
+          sed -i 's/^_tcp_cong_alg=.*/_tcp_cong_alg="bbr"/' customization.cfg
+          sed -i 's/^_STRIP=.*/_STRIP="true"/' customization.cfg
+          sed -i 's/^_NUKR=.*/_NUKR="true"/' customization.cfg
+          sed -i 's/^_menucfg=.*/_menucfg="false"/' customization.cfg
+          sed -i 's/^_diffconfig=.*/_diffconfig="false"/' customization.cfg
+
+          if [[ -n "$INPUT_KVER" ]]; then
+            sed -i "s/^_version=.*/_version=\"${INPUT_KVER}\"/" customization.cfg
+          fi
+
+          # Salin radova-ai.myfrag ke semua subfolder seri versi kernel di linux-tkg-userpatches
+          mkdir -p linux-tkg-userpatches
+          for vdir in linux-tkg-config/*; do
+            if [[ -d "$vdir" ]]; then
+              ver_name="$(basename "$vdir")"
+              mkdir -p "linux-tkg-userpatches/${ver_name}"
+              cp /home/builder/radova-ai.myfrag "linux-tkg-userpatches/${ver_name}/radova-ai.myfrag"
+            fi
+          done
+
+          # Kunci bebas -dirty tepat di awal build() pada PKGBUILD
+          sed -i '/^build() {/a \  cd "${srcdir}/${_srcname}" && sed -i "s/-dirty//g" scripts/setlocalversion && rm -f .scmversion && touch .scmversion' PKGBUILD
+
+          chown -R builder:builder /home/builder
+
+      - name: Compile paket linux-radova dan linux-radova-headers
+        run: |
+          mkdir -p /etc/makepkg.conf.d
+          cat <<'EOF' > /etc/makepkg.conf.d/99-radova-ci.conf
+          MAKEFLAGS="-j$(nproc)"
+          BUILDENV=(!distcc color ccache check !sign)
+          COMPRESSZST=(zstd -c -T0 -)
+          EOF
+
+          su - builder -c '
+            set -euo pipefail
+            export CCACHE_DIR=/home/builder/.cache/ccache
+            export CCACHE_MAXSIZE=8G
+            cd /home/builder/linux-tkg
+            makepkg -s --noconfirm
+          '
+
+      - name: Kumpulkan dan verifikasi paket bebas -dirty
+        run: |
+          mkdir -p out
+          cp /home/builder/linux-tkg/*.pkg.tar.* out/
+          if bsdtar -tf out/linux-radova-*.pkg.tar.* | grep -q 'dirty'; then
+            echo "ERROR: sufiks -dirty masih terdeteksi!"
+            exit 1
+          fi
+
+sha256sum out/.pkg.tar. > out/SHA256SUMS
+ls -lh out/
+- name: Unggah artifact paket linux-radova
+uses: actions/upload-artifact@v4
+with:
+name: linux-radova-packages
+path: out/
+retention-days: 14
