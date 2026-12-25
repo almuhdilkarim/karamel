@@ -1,0 +1,16 @@
+Untuk distro Arch + Hyprland yang fokus pada AI dan development, saya paling merekomendasikan Zed (paket zed langsung dari repo resmi [extra]), karena jauh lebih ringan daripada editor berbasis Electron, mendukung Wayland + Vulkan secara native, sudah punya remote development via SSH lintas OS (Linux, macOS, Windows/WSL) tanpa ekstensi tambahan, serta mengintegrasikan Git, MCP (Model Context Protocol), dan panel AI langsung di inti editornya. Pilih Neovim bila kamu ingin pemakaian memori paling kecil di terminal dan kustomisasi penuh untuk alur kerja PHP/WordPress atau sistem jarak jauh, atau VSCodium bila membutuhkan kompatibilitas ekstensi ekosistem VS Code secara utuh. [1] (https://archlinux.org/packages/extra/x86_64/zed/), [2] (https://zed.dev/docs/remote-development), [3] (https://www.deployhq.com/guides/zed)
+
+Editor	Paket Arch	Keunggulan utama	Catatan pemakaian
+Zed	zed ([extra])	Native Wayland + Vulkan, Remote SSH bawaan, Git, MCP, & AI Agent	Butuh GPU/driver yang mendukung Vulkan
+Neovim	neovim ([extra])	Paling ringan, jalan di SSH/terminal mana pun (Ghostty / kitty)	Butuh konfigurasi plugin (LSP, Treesitter, DAP) di awal
+VSCodium	vscodium-bin (AUR)	Kompatibilitas luas dengan ekstensi ekosistem VS Code	Berbasis Electron (RAM lebih besar) dan perlu dikemas lewat AUR
+
+AI Mode reply for Kalau untuk code editor yang ringan Dan aplikatif serta terhubunf ke berbagai platform apa?Export to Sheets
+
+Mengapa Zed pas untuk ISO linux-radova
+
+• Tersedia native di [extra] dan selaras dengan stack kita: Paket resmi zed (1.34.0-1) sudah memakai dependensi wayland, vulkan-icd-loader, dan org.freedesktop.secrets, serta langsung memanfaatkan batas fs.inotify.max_user_watches yang sudah kita naikkan di 99-radova-desktop.conf. [1] (https://zed.dev/docs/linux), [2] (https://archlinux.org/packages/extra/x86_64/zed/)
+• Terhubung ke berbagai platform lewat Remote SSH bawaan: Kamu bisa membuka proyek di server Linux (x86_64/arm64), macOS, maupun Windows/WSL cukup lewat zed ssh://<user>@<host>/<path>; UI dan Tree-sitter tetap berjalan mulus di desktop lokal sementara language server, terminal, dan tugas build berjalan di mesin tujuan. [1] (https://zed.dev/docs/remote-development), [2] (https://zed.dev/docs/remote-development?highlight=remote)
+• Siap untuk alur kerja AI: Mendukung panel AI (Ctrl+Shift+A), inline assist (Ctrl+Enter), pembuatan pesan commit Git otomatis, ekstensi server MCP, dan API key penyedia model pilihanmu (atau berdampingan dengan CLI agent di terminal terintegrasinya). [1] (https://withcave.ai/docs/guides/zed), [2] (https://zed.dev/docs/git), [3] (https://zed.dev/extensions/arch-mcp), [4] (https://zed.dev/docs/), [5] (https://zed.dev/pricing)
+• Sertakan neovim sebagai pasangan CLI: Memasang zed bersama neovim di packages.x86_64 memberi pengguna editor grafis cepat sekaligus editor terminal ringan untuk mengedit file konfigurasi sistem lewat SSH atau sudoedit.
+Kalau pilihan code editor ini sudah pas, saya bisa langsung susunkan file .github/workflows/build-linux-radova.yml lengkap yang menggabungkan customization.cfg, seluruh blok radova-ai.myfrag (1 sampai 11), penghapusan sufiks -dirty, dan build paket linux-radova serta linux-radova-headers.
