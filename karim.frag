@@ -138,6 +138,10 @@ CONFIG_BT=m
 CONFIG_BT_RFCOMM=m
 CONFIG_BT_HCIBTUSB=m
 
+# 12. Kriptografi pasca-kuantum (verifikasi tanda tangan modul ML-DSA / FIPS 204)
+CONFIG_CRYPTO_MLDSA=y
+CONFIG_MODULE_SIG=y
+CONFIG_MODULE_SIG_SHA512=y
 
 
 
