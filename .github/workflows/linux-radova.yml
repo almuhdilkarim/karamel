@@ -268,11 +268,12 @@ jobs:
             exit 1
           fi
 
-sha256sum out/.pkg.tar. > out/SHA256SUMS
-ls -lh out/
-- name: Unggah artifact paket linux-radova
-uses: actions/upload-artifact@v4
-with:
-name: linux-radova-packages
-path: out/
-retention-days: 14
+          sha256sum out/.pkg.tar. > out/SHA256SUMS
+          ls -lh out/
+
+      - name: Unggah artifact paket linux-radova
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-radova-packages
+          path: out/
+          retention-days: 14

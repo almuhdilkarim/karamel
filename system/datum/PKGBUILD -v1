@@ -1,0 +1,161 @@
+# Maintainer: Al Muhdil Karim <null@yuros.org>
+
+pkgbase=linux-karim
+pkgver=7.4
+pkgrel=1
+pkgdesc='Custom Linux 7.4 kernel for Acer AMD Raven/Picasso with system.frag and lsmod pruning'
+arch=(x86_64)
+url='https://kernel.org'
+license=(GPL-2.0-only)
+makedepends=(bc cpio file gettext libelf pahole perl tar xz clang lld llvm)
+options=(!strip)
+
+source=(
+  "https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-${pkgver}.tar.xz"
+  "system.frag"
+  "lsmod.list"
+)
+sha256sums=('59e4a4492710120c2bbbb4308a230137d40e5c3addfda656ef443153f02c5db6'
+            '93bf5e2df8542b064f6ba2fe198440919a1d1b2b7ff2f63613a41738c2e4152a'
+            '13163171b4bd7bd27c4b99010ff7d12e5f12ac66ba3eec2d66a6ce17aa6fa31c')
+
+_read_frag_expected() {
+  local key="$1"
+  local frag="$2"
+  awk -v k="$key" '
+    $0 ~ ("^# " k " is not set$") { print "n"; exit }
+    $0 ~ ("^" k "=") {
+      val = substr($0, index($0, "=") + 1)
+      gsub(/^"|"$/, "", val)
+      print val
+      exit
+    }
+  ' "$frag"
+}
+
+prepare() {
+  cd "linux-${pkgver}"
+
+  # Terapkan patch seri 7.4; pindahkan patch yang bentrok (mis. glitched vs BORE) ke luar folder sebelum build
+  local patch_file
+  for patch_file in "${startdir}/patch/7.4/"*.patch; do
+    [ -e "$patch_file" ] || continue
+    printf '==> [linux-karim] Applying %s\n' "${patch_file##*/}"
+    patch -Np1 -i "$patch_file"
+  done
+
+  make LLVM=1 defconfig
+
+  # makepkg menaruh datum/karim.lsmod langsung di ${srcdir}/karim.lsmod
+  awk 'NF==1 && $1 !~ /^#/' "${srcdir}/lsmod.list" | sort -u > "${srcdir}/lsmod.list.clean"
+  make LLVM=1 LSMOD="${srcdir}/lsmod.list.clean" localmodconfig
+
+  scripts/kconfig/merge_config.sh -m .config "${srcdir}/system.frag"
+  make LLVM=1 olddefconfig
+
+  # Audit hasil akhir .config terhadap system.frag
+  local audit_log="${srcdir}/system-config-audit.log"
+  : > "${audit_log}"
+
+  local key expected actual actual_val
+  while IFS= read -r key; do
+    [ -z "$key" ] && continue
+
+    expected="$(_read_frag_expected "$key" "${srcdir}/system.frag")"
+    [ -z "$expected" ] && continue
+
+    actual="$(grep -E "^(# )?${key}(=| is not set$)" .config | head -n 1 || true)"
+
+    if [ -z "$actual" ]; then
+      [ "$expected" = "n" ] && continue
+      printf 'MISSING   %s (expected=%s)\n' "$key" "$expected" >> "${audit_log}"
+    elif [[ "$actual" == "# ${key} is not set" ]]; then
+      actual_val="n"
+      if [ "$actual_val" != "$expected" ]; then
+        printf 'DISABLED  %s (actual=n, expected=%s)\n' "$key" "$expected" >> "${audit_log}"
+      fi
+    else
+      actual_val="${actual#*=}"
+      actual_val="${actual_val#\"}"
+      actual_val="${actual_val%\"}"
+      if [ "$actual_val" != "$expected" ]; then
+        if [ "$key" = "CONFIG_LSM" ]; then
+          printf 'ORDER     %s (actual=%s, expected=%s)\n' "$key" "$actual_val" "$expected" >> "${audit_log}"
+        else
+          printf 'DIFF      %s (actual=%s, expected=%s)\n' "$key" "$actual_val" "$expected" >> "${audit_log}"
+        fi
+      fi
+    fi
+  done < <(grep -oE 'CONFIG_[A-Z0-9_]+' "${srcdir}/system.frag" | sort -u)
+
+  cp -f "${audit_log}" "${startdir}/system-config-audit.log"
+
+  if [ -s "${audit_log}" ]; then
+    printf '==> [linux-karim] Ringkasan audit Kconfig:\n'
+    cat "${audit_log}"
+  else
+    printf '==> [linux-karim] Semua opsi di system.frag selaras dengan .config.\n'
+  fi
+}
+
+build() {
+  cd "linux-${pkgver}"
+  make LLVM=1 -j"$(nproc)" bzImage modules
+}
+
+package_linux-karim() {
+  pkgdesc='Linux 7.4 kernel and modules (linux-karim)'
+  depends=(coreutils kmod initramfs)
+  optdepends=(
+    'linux-firmware: firmware for amdgpu, ath10k, and bluetooth'
+    'wireless-regdb: regulatory domain database'
+  )
+
+  cd "linux-${pkgver}"
+  local kver
+  kver="$(make -s kernelrelease)"
+
+  make LLVM=1 INSTALL_MOD_PATH="${pkgdir}/usr" INSTALL_MOD_STRIP=1 modules_install
+
+  install -Dm644 "$(make -s image_name)" "${pkgdir}/usr/lib/modules/${kver}/vmlinuz"
+  install -Dm644 .config "${pkgdir}/usr/lib/modules/${kver}/config"
+  printf '%s\n' "${pkgbase}" | install -Dm644 /dev/stdin "${pkgdir}/usr/lib/modules/${kver}/pkgbase"
+}
+
+package_linux-karim-headers() {
+  pkgdesc='Headers and scripts for building modules against linux-karim'
+  depends=(pahole)
+
+  cd "linux-${pkgver}"
+  local kver dest
+  kver="$(make -s kernelrelease)"
+  dest="${pkgdir}/usr/lib/modules/${kver}/build"
+
+  install -Dt "${dest}" -m644 .config Makefile Module.symvers System.map
+  install -Dt "${dest}/kernel" -m644 kernel/Makefile
+  install -Dt "${dest}/arch/x86" -m644 arch/x86/Makefile
+  cp -t "${dest}" -a include scripts
+
+  install -Dt "${dest}/arch/x86/kernel" -m644 arch/x86/kernel/asm-offsets.s
+  mkdir -p "${dest}/arch/x86/kernel/syscall"
+  install -Dt "${dest}/arch/x86/kernel/syscall" -m644 arch/x86/kernel/syscall/syscall_32.tbl
+
+  install -Dt "${dest}/arch/x86/include" -m644 arch/x86/include/generated/uapi/asm/unistd_*.h
+  install -Dt "${dest}/arch/x86/include" -m644 arch/x86/include/generated/asm/mach-types.h
+
+  cp -t "${dest}/include" -a "${srcdir}/linux-${pkgver}/include/config"
+  install -Dt "${dest}/drivers/media/i2c" -m644 drivers/media/i2c/msp3400-driver.h
+  install -Dt "${dest}/drivers/media/usb/dvb-usb" -m644 drivers/media/usb/dvb-usb/dvb-usb-common.h
+  cp -t "${dest}/drivers/media/dvb-frontends" -a drivers/media/dvb-frontends/*.h
+  cp -t "${dest}/drivers/media/tuners" -a drivers/media/tuners/*.h
+
+  find "${dest}/scripts" -type f -executable -exec file --mime-type {} + |
+    awk -F: '$2 ~ /executable|sharedlib/ {print $1}' |
+    xargs -r rm -f
+
+  rm -rf "${dest}/Documentation"
+  mkdir -p "${pkgdir}/usr/src"
+  ln -sr "${dest}" "${pkgdir}/usr/src/${pkgbase}"
+}
+
+pkgname=("${pkgbase}" "${pkgbase}-headers")
