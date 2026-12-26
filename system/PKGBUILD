@@ -18,7 +18,6 @@ source=(
   'system.frag'
   'linux-karim.preset'
 )
-# Isi sha256sums asli atau jalankan `updpkgsums`
 sha256sums=(
   'SKIP'
   'SKIP'
@@ -32,25 +31,20 @@ export KBUILD_BUILD_TIMESTAMP="$(date -Ru ${SOURCE_DATE_EPOCH:-$(date +%s)})"
 prepare() {
   cd "${srcdir}/linux-${pkgver}"
 
-  # Bersihkan sisa build jika memakai makepkg -e / reuse
   make LLVM=1 mrproper
 
-  # Mulai dari konfigurasi dasar atau config yang ada
   if [ -f "${srcdir}/config" ]; then
     cp "${srcdir}/config" .config
   else
     make LLVM=1 defconfig
   fi
 
-  # Terapkan localmodconfig bila lsmod.list tersedia
   if [ -f "${srcdir}/lsmod.list" ]; then
     make LLVM=1 LSMOD="${srcdir}/lsmod.list" localmodconfig
   fi
 
-  # Gabungkan system.frag
   scripts/kconfig/merge_config.sh -m .config "${srcdir}/system.frag"
 
-  # Pastikan opsi LTO/CFI/KASAN nonaktif jika script tersedia
   if [ -x scripts/config ]; then
     scripts/config --disable LTO_CLANG_THIN \
                     --disable LTO_CLANG_FULL \
@@ -61,11 +55,9 @@ prepare() {
 
   make LLVM=1 olddefconfig
 
-  # Set LOCALVERSION konsisten agar krel = 7.4.0-karim (atau sesuaikan)
   scripts/config --set-str LOCALVERSION "-karim"
   make LLVM=1 olddefconfig
 
-  # Simpan salinan .config untuk paket headers/audit
   cp .config "${srcdir}/config.karim"
 }
 
@@ -105,8 +97,8 @@ _package-linux-karim() {
   # Pasang preset mkinitcpio (dengan backup)
   install -Dm644 "${srcdir}/linux-karim.preset" "${pkgdir}/etc/mkinitcpio.d/${pkgbase}.preset"
 
-  # Regenerasi depmod di dalam pkgdir agar modules.dep bersih & tidak bentrok
-  depmod -b "${pkgdir}" "${_krel}"
+  # Regenerasi depmod di dalam ${pkgdir}/usr (cocok dengan INSTALL_MOD_PATH)
+  depmod -b "${pkgdir}/usr" "${_krel}"
 }
 
 _package-linux-karim-headers() {
@@ -123,11 +115,9 @@ _package-linux-karim-headers() {
   install -Dt "${_builddir}/arch/x86" -m644 arch/x86/Makefile
   cp -t "${_builddir}" -a include scripts
 
-  # Salin header arsitektur x86
   cp -t "${_builddir}/arch/x86" -a arch/x86/include
   install -Dt "${_builddir}/arch/x86/kernel" -m644 arch/x86/kernel/asm-offsets.s
 
-  # Hapus file yang tidak perlu di headers
   find "${_builddir}" -type f -name '*.o' -delete
   find "${_builddir}" -type f -name '*.cmd' -delete
 }
