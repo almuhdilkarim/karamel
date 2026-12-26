@@ -6,10 +6,10 @@ on:
     branches:
       - main
     paths:
-      - 'system/PKGBUILD'
-      - 'system/lsmod.list'
-      - 'system/system.frag'
-      - 'system/linux-karim.preset'
+      - 'karims/PKGBUILD'
+      - 'karims/lsmod.list'
+      - 'karims/system.frag'
+      - 'karims/linux-karim.preset'
       - '.github/workflows/linux-karim.yml'
 
 permissions:

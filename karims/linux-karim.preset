@@ -1,4 +1,7 @@
+#--------------------------------------------------------
+# LINUX KARIM - RAVENS LEVEL-00 PROTOCOL
 # mkinitcpio preset file for the Linux Karim package
+#--------------------------------------------------------
 
 ALL_kver='/boot/kernel/vmlinuz-karim'
 PRESETS=('default' 'fallback')
