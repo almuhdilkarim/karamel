@@ -122,21 +122,26 @@ _package-linux-karim() {
   cd "${kdir}"
   make LLVM=1 INSTALL_MOD_PATH="${pkgdir}/usr" INSTALL_MOD_STRIP=1 modules_install
 
+  # Cegah konflik kepemilikan /usr/lib/modules/${krel}/build & source dengan paket headers
+  rm -f "${moddir}/build" "${moddir}/source"
+
   install -Dm644 "$(make LLVM=1 -s image_name)" "${pkgdir}/boot/kernel/vmlinuz-karim"
   install -Dm644 .config "${pkgdir}/boot/config-${pkgbase}"
   install -Dm644 System.map "${pkgdir}/boot/System.map-${pkgbase}"
 
+  # Sediakan pkgbase untuk kompatibilitas mkinitcpio
   printf '%s\n' "${pkgbase}" | install -Dm644 /dev/stdin "${moddir}/pkgbase"
 
+  # Preset mkinitcpio (UKI + /boot/kernel/vmlinuz-karim)
   install -Dm644 /dev/stdin "${pkgdir}/etc/mkinitcpio.d/${pkgbase}.preset" <<EOF
 # mkinitcpio preset file for the '${pkgbase}' package
 
 ALL_kver='/boot/kernel/vmlinuz-karim'
 PRESETS=('default' 'fallback')
 
-default_uki='/efi/EFI/Linux/${pkgbase}.efi'
+default_uki='/efi/EFI/Linux/arch-${pkgbase}.efi'
 
-fallback_uki='/efi/EFI/Linux/${pkgbase}-fallback.efi'
+fallback_uki='/efi/EFI/Linux/arch-${pkgbase}-fallback.efi'
 fallback_options='-S autodetect'
 EOF
 }
@@ -159,7 +164,10 @@ _package-linux-karim-headers() {
   install -Dt "${builddir}/drivers/md" -m644 drivers/md/*.h
   install -Dt "${builddir}/net/mac80211" -m644 net/mac80211/*.h
 
+  # Salin header arsitektur x86
   cp -t "${builddir}/arch/x86" -a arch/x86/include
+
+  # Hapus artefak yang tidak diperlukan paket headers
   find "${builddir}" -type f -name '*.o' -delete
 }
 
