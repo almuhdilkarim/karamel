@@ -9,6 +9,7 @@ on:
       - 'system/PKGBUILD'
       - 'system/lsmod.list'
       - 'system/system.frag'
+      - 'system/linux-karim.preset'
       - '.github/workflows/build-linux-karim.yml'
 
 permissions:
@@ -38,16 +39,17 @@ jobs:
               chown -R builder:builder /work/system
 
               su - builder -c "cd /work/system && MAKEFLAGS=-j\$(nproc) makepkg -s --noconfirm --needed"
-              ls -lh /work/system/linux-karim-*.pkg.tar.zst /work/system/system-config-audit.log
+              ls -lh /work/system/linux-karim-*.pkg.tar.zst
+              ls -lh /work/system/system-config-audit.log 2>/dev/null || true
             '
 
       - name: Upload kernel artifacts
         uses: actions/upload-artifact@v4
         with:
           name: linux-karim-packages
+          if-no-files-found: error
           path: |
             system/linux-karim-*.pkg.tar.zst
-            system/system-config-audit.log
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
@@ -59,4 +61,3 @@ jobs:
           prerelease: false
           files: |
             system/linux-karim-*.pkg.tar.zst
-            system/system-config-audit.log
