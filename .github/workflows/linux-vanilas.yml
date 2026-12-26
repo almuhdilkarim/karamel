@@ -6,8 +6,8 @@ on:
     branches:
       - main
     paths:
-      - 'karims/PKGBUILD'
-      - 'karims/lsmod.list'
+      - 'vanilas/PKGBUILD'
+      - 'vanilas/lsmod.list'
       - '.github/workflows/linux-vanilas.yml'
 
 permissions:
