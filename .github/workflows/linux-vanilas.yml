@@ -23,7 +23,7 @@ jobs:
       GPG_HOME: /home/builder/gpgkey
     steps:
 
-      - name: Setup Arch Linux build container
+      - name: 1. Compiling Kernel Sources
         run: |
           set -euo pipefail
           pacman -Syu --noconfirm --needed base-devel clang lld llvm bc libelf pahole tar xz zstd git
@@ -41,24 +41,14 @@ jobs:
           ls -lh /home/builder/worker/system-config-audit.log 2>/dev/null || true
    
 
-      - name: Checkout repository
+      - name: 2. Checkout Work repository
         uses: actions/checkout@v5
 
-      - name: Upload kernel artifacts
+
+      - name: 3. Upload kernel artifacts
         uses: actions/upload-artifact@v5
         with:
           name: linux-vanila
           if-no-files-found: error
           path: |
-            "${PKG_WORK}/linux-vanila-*.pkg.tar.zst"
-
-      - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ github.event.inputs.tag || github.ref_name }}
-          name: linux-vanila ${{ github.event.inputs.tag || github.ref_name }}
-          draft: false
-          prerelease: false
-          files: |
             "${PKG_WORK}/linux-vanila-*.pkg.tar.zst"
