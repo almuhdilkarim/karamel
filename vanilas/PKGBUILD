@@ -178,7 +178,10 @@ _package-linux-kernel-headers() {
 }
 
 
-pkgname=("linux-kernel" "linux-kernel-headers")
+pkgname=(
+	"linux-kernel" 
+	"linux-kernel-headers"
+)
 
 for _p in "${pkgname[@]}"; do
 	eval "package_${_p}() {
