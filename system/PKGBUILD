@@ -139,9 +139,9 @@ _package-linux-karim() {
 ALL_kver='/boot/kernel/vmlinuz-karim'
 PRESETS=('default' 'fallback')
 
-default_uki='/efi/EFI/Linux/arch-${pkgbase}.efi'
+default_uki='/boot/efi/linux/${pkgbase}.efi'
 
-fallback_uki='/efi/EFI/Linux/arch-${pkgbase}-fallback.efi'
+fallback_uki='/boot/efi/linux/${pkgbase}-fallback.efi'
 fallback_options='-S autodetect'
 EOF
 }
