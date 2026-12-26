@@ -1,5 +1,5 @@
 # ==============================================================================
-# system.frag
+# system.frag (all-in-one)
 # Target: linux-karim (Acer AMD Raven/Picasso + lsmod.list + UKI/LUKS)
 # ==============================================================================
 
@@ -45,16 +45,29 @@ CONFIG_DM_CRYPT=y
 CONFIG_DM_INTEGRITY=y
 CONFIG_BTRFS_FS=y
 CONFIG_EXT4_FS=y
-CONFIG_VFAT_FS=m
+CONFIG_VFAT_FS=y
 CONFIG_ZRAM=y
 CONFIG_ZRAM_BACKEND_ZSTD=y
 
-# 5. Kripto inti untuk LUKS / dm-crypt / ZSTD
+# 5. Kripto lengkap untuk LUKS / dm-crypt / integrity / ZSTD
+CONFIG_CRYPTO=y
+CONFIG_CRYPTO_MANAGER=y
 CONFIG_CRYPTO_AES=y
+CONFIG_CRYPTO_AES_NI_INTEL=y
 CONFIG_CRYPTO_XTS=y
+CONFIG_CRYPTO_CBC=y
+CONFIG_CRYPTO_CTR=y
+CONFIG_CRYPTO_ECB=y
+CONFIG_CRYPTO_SEQIV=y
 CONFIG_CRYPTO_SHA256=y
+CONFIG_CRYPTO_SHA512=y
+CONFIG_CRYPTO_HMAC=y
+CONFIG_CRYPTO_CMAC=y
+CONFIG_CRYPTO_AUTHENC=y
+CONFIG_CRYPTO_USER_API=y
 CONFIG_CRYPTO_USER_API_HASH=y
 CONFIG_CRYPTO_USER_API_SKCIPHER=y
+CONFIG_CRYPTO_USER_API_AEAD=y
 CONFIG_CRYPTO_ZSTD=y
 
 # 6. Platform Acer, sensor & keamanan hardware AMD

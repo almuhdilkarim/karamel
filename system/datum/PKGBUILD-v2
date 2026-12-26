@@ -1,0 +1,174 @@
+# Maintainer: Al Muhdil Karim <null@yuros.org>
+pkgbase=linux-karim
+pkgname=('linux-karim' 'linux-karim-headers')
+pkgver=7.4
+pkgrel=1
+pkgdesc='Custom LLVM/Clang Linux 7.4 kernel tuned for AMD Ryzen Raven/Picasso (localmodconfig)'
+arch=('x86_64')
+url='https://www.kernel.org/'
+license=('GPL-2.0-only')
+makedepends=('clang' 'lld' 'llvm' 'bc' 'libelf' 'pahole' 'tar' 'xz')
+options=('!strip' '!debug')
+
+source=(
+  "https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-${pkgver}.tar.xz"
+  'lsmod.list'
+  'system.frag'
+)
+sha256sums=(
+  'SKIP'
+  'SKIP'
+  'SKIP'
+)
+
+_read_frag_expected() {
+  local key="$1" frag="$2" line
+  line="$(grep -E "^${key}=" "${frag}" | tail -n 1 || true)"
+  [ -n "$line" ] && printf '%s\n' "${line#*=}"
+}
+
+_read_kconfig_val() {
+  local key="$1" cfg="$2" line
+  line="$(grep -E "^(# )?${key}(=| is not set$)" "${cfg}" | tail -n 1 || true)"
+  case "$line" in
+    *" is not set") printf 'n\n' ;;
+    *=*) printf '%s\n' "${line#*=}" ;;
+    *) printf 'ABSENT\n' ;;
+  esac
+}
+
+_kconfig_exists() {
+  local sym="${1#CONFIG_}" kdir="$2"
+  grep -rqE "^[[:space:]]*(menu)?config[[:space:]]+${sym}([[:space:]]|$)" \
+    "${kdir}/arch/x86/Kconfig" "${kdir}/drivers/" "${kdir}/kernel/" "${kdir}/mm/" "${kdir}/lib/" 2>/dev/null
+}
+
+prepare() {
+  cd "${srcdir}/linux-${pkgver}"
+
+  if [ -d "${startdir}/patch-meta" ]; then
+    local p
+    for p in "${startdir}/patch-meta/"*.patch; do
+      [ -e "$p" ] || continue
+      patch -Np1 -i "$p"
+    done
+  fi
+
+  make LLVM=1 defconfig
+
+  awk 'NF==1 && $1 !~ /^#/' "${srcdir}/lsmod.list" | sort -u > "${srcdir}/lsmod.list.clean"
+  make LLVM=1 LSMOD="${srcdir}/lsmod.list.clean" localmodconfig
+
+  scripts/kconfig/merge_config.sh -m .config "${srcdir}/system.frag"
+  make LLVM=1 olddefconfig
+
+  # Audit hanya opsi aktif di system.frag terhadap hasil akhir .config
+  local audit_log="${srcdir}/system-config-audit.log"
+  : > "${audit_log}"
+
+  local key expected actual
+  while IFS= read -r key; do
+    [ -z "$key" ] && continue
+    expected="$(_read_frag_expected "$key" "${srcdir}/system.frag")"
+    [ -z "$expected" ] && continue
+
+    actual="$(_read_kconfig_val "$key" ".config")"
+
+    if [ "$key" = "CONFIG_DM_MOD" ] && [ "$actual" = "ABSENT" ]; then
+      if grep -q '^CONFIG_BLK_DEV_DM=y$' .config; then
+        printf 'ALIAS     %s (satisfied by CONFIG_BLK_DEV_DM=y, expected=%s)\n' "$key" "$expected" >> "${audit_log}"
+        continue
+      fi
+    fi
+
+    if [ "$actual" = "ABSENT" ]; then
+      if _kconfig_exists "$key" "${srcdir}/linux-${pkgver}"; then
+        printf 'MISSING   %s (expected=%s)\n' "$key" "$expected" >> "${audit_log}"
+      else
+        printf 'SKIP      %s (absent in Kconfig %s, expected=%s)\n' "$key" "$pkgver" "$expected" >> "${audit_log}"
+      fi
+      continue
+    fi
+
+    if [ "$actual" != "$expected" ]; then
+      printf 'DIFF      %s (actual=%s, expected=%s)\n' "$key" "$actual" "$expected" >> "${audit_log}"
+    fi
+  done < <(grep -oE '^CONFIG_[A-Z0-9_]+' "${srcdir}/system.frag" | sort -u)
+
+  cp -f "${audit_log}" "${startdir}/system-config-audit.log"
+
+  if [ -s "${audit_log}" ]; then
+    printf '==> [linux-karim] Ringkasan audit Kconfig:\n'
+    cat "${audit_log}"
+  else
+    printf '==> [linux-karim] Semua opsi di system.frag selaras dengan .config.\n'
+  fi
+}
+
+build() {
+  cd "${srcdir}/linux-${pkgver}"
+  make LLVM=1 -j"$(nproc)"
+}
+
+_package-linux-karim() {
+  pkgdesc='Custom LLVM/Clang Linux 7.4 kernel tuned for AMD Ryzen Raven/Picasso (localmodconfig)'
+
+  local kdir="${srcdir}/linux-${pkgver}"
+  local krel
+  krel="$(make -C "${kdir}" LLVM=1 -s kernelrelease)"
+  local moddir="${pkgdir}/usr/lib/modules/${krel}"
+
+  cd "${kdir}"
+  make LLVM=1 INSTALL_MOD_PATH="${pkgdir}/usr" INSTALL_MOD_STRIP=1 modules_install
+
+  install -Dm644 "$(make LLVM=1 -s image_name)" "${pkgdir}/boot/kernel/vmlinuz-karim"
+  install -Dm644 .config "${pkgdir}/boot/config-${pkgbase}"
+  install -Dm644 System.map "${pkgdir}/boot/System.map-${pkgbase}"
+
+  # Sediakan juga pkgbase untuk kompatibilitas mkinitcpio
+  printf '%s\n' "${pkgbase}" | install -Dm644 /dev/stdin "${moddir}/pkgbase"
+
+  # Sediakan juga pkgbase untuk kompatibilitas mkinitcpio
+  printf '%s\n' "${pkgbase}" | install -Dm644 /dev/stdin "${moddir}/pkgbase"
+
+  # <-- SISIPKAN DI SINI: Preset mkinitcpio (UKI + /boot/kernel/vmlinuz-karim)
+  install -Dm644 /dev/stdin "${pkgdir}/etc/mkinitcpio.d/${pkgbase}.preset" <<EOF
+# mkinitcpio preset file for the '${pkgbase}' package
+
+ALL_kver='/boot/kernel/vmlinuz-karim'
+PRESETS=('default' 'fallback')
+
+default_uki='/efi/EFI/Linux/arch-${pkgbase}.efi'
+
+fallback_uki='/efi/EFI/Linux/arch-${pkgbase}-fallback.efi'
+fallback_options='-S autodetect'
+EOF
+}
+
+_package-linux-karim-headers() {
+  pkgdesc='Headers and build scripts for Linux 7.4 karim kernel'
+
+  local kdir="${srcdir}/linux-${pkgver}"
+  local krel
+  krel="$(make -C "${kdir}" LLVM=1 -s kernelrelease)"
+  local builddir="${pkgdir}/usr/lib/modules/${krel}/build"
+
+  cd "${kdir}"
+  install -Dt "${builddir}" -m644 .config Makefile Module.symvers System.map
+  install -Dt "${builddir}/kernel" -m644 kernel/Makefile
+  install -Dt "${builddir}/arch/x86" -m644 arch/x86/Makefile
+  cp -t "${builddir}" -a include scripts
+
+  install -Dt "${builddir}/arch/x86/kernel" -m644 arch/x86/kernel/asm-offsets.s
+  install -Dt "${builddir}/drivers/md" -m644 drivers/md/*.h
+  install -Dt "${builddir}/net/mac80211" -m644 net/mac80211/*.h
+
+  # Salin header arsitektur x86
+  cp -t "${builddir}/arch/x86" -a arch/x86/include
+
+  # Hapus artefak yang tidak diperlukan paket headers
+  find "${builddir}" -type f -name '*.o' -delete
+}
+
+eval "package_${pkgbase}() { _package-linux-karim; }"
+eval "package_${pkgbase}-headers() { _package-linux-karim-headers; }"
