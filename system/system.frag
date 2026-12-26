@@ -1,13 +1,13 @@
 # ==============================================================================
 # system.frag
-# Target: linux-karim (Acer AMD Raven/Picasso + lsmod.list)
+# Target: linux-karim (Acer AMD Raven/Picasso + lsmod.list + UKI/LUKS)
 # ==============================================================================
 
 # 1. Identitas kernel tanpa prefix tkg
 CONFIG_LOCALVERSION="-karim"
 # CONFIG_LOCALVERSION_AUTO is not set
 
-# 2. Responsivitas & scheduler ala CachyOS
+# 2. Responsivitas & scheduler
 CONFIG_PREEMPT=y
 CONFIG_PREEMPT_DYNAMIC=y
 CONFIG_SCHED_CLASS_EXT=y
@@ -18,30 +18,46 @@ CONFIG_TRANSPARENT_HUGEPAGE_MADVISE=y
 CONFIG_LRU_GEN=y
 CONFIG_LRU_GEN_ENABLED=y
 
-# 3. Grafis & display AMD Vega (Raven/Picasso)
-CONFIG_DRM_AMDGPU=m
-CONFIG_DRM_PANEL_BACKLIGHT_QUIRKS=m
+# 3. EFI, framebuffer & grafis AMD Vega (Raven/Picasso)
+CONFIG_EFI=y
+CONFIG_EFI_STUB=y
+CONFIG_EFIVAR_FS=y
+CONFIG_FB=y
+CONFIG_FB_EFI=y
+CONFIG_SYSFB_SIMPLEFB=y
+CONFIG_DRM_AMDGPU=y
 CONFIG_DRM_SIMPLEDRM=y
+CONFIG_DRM_PANEL_BACKLIGHT_QUIRKS=m
+CONFIG_FRAMEBUFFER_CONSOLE=y
 CONFIG_HSA_AMD=y
 CONFIG_HMM_MIRROR=y
 CONFIG_ZONE_DEVICE=y
 CONFIG_DEVICE_PRIVATE=y
 
-
-# 4. Penyimpanan, NVMe DRAM-less, DM-Crypt & ZRAM (12 GB DDR4)
+# 4. Penyimpanan, NVMe, Device Mapper, LUKS & ZRAM
 CONFIG_BLK_DEV_NVME=y
+CONFIG_NVME_CORE=y
 CONFIG_NVME_AUTH=y
 CONFIG_SATA_AHCI=y
-CONFIG_DM_MOD=m
-CONFIG_DM_CRYPT=m
+CONFIG_MD=y
+CONFIG_BLK_DEV_DM=y
+CONFIG_DM_CRYPT=y
+CONFIG_DM_INTEGRITY=y
 CONFIG_BTRFS_FS=y
 CONFIG_EXT4_FS=y
 CONFIG_VFAT_FS=m
-CONFIG_ZRAM=m
-CONFIG_CRYPTO_ZSTD=y
+CONFIG_ZRAM=y
 CONFIG_ZRAM_BACKEND_ZSTD=y
 
-# 5. Platform Acer, sensor & keamanan hardware AMD
+# 5. Kripto inti untuk LUKS / dm-crypt / ZSTD
+CONFIG_CRYPTO_AES=y
+CONFIG_CRYPTO_XTS=y
+CONFIG_CRYPTO_SHA256=y
+CONFIG_CRYPTO_USER_API_HASH=y
+CONFIG_CRYPTO_USER_API_SKCIPHER=y
+CONFIG_CRYPTO_ZSTD=y
+
+# 6. Platform Acer, sensor & keamanan hardware AMD
 CONFIG_ACPI_WMI=m
 CONFIG_ACER_WMI=m
 CONFIG_ACER_WIRELESS=m
@@ -51,14 +67,14 @@ CONFIG_AMD_SFH_HID=m
 CONFIG_CRYPTO_DEV_CCP=y
 CONFIG_CRYPTO_DEV_CCP_DD=m
 
-# 6. Diagnostik crash & sandbox harness
+# 7. Diagnostik crash & sandbox harness
 CONFIG_COREDUMP=y
 CONFIG_ELF_CORE=y
 CONFIG_USER_NS=y
 CONFIG_CGROUPS=y
 CONFIG_MEMCG=y
 
-# 7. Hardening ringan rekomendasi KSPP (overhead rendah)
+# 8. Hardening KSPP (selaraskan signing & CFI dengan pipeline CI)
 CONFIG_STRICT_KERNEL_RWX=y
 CONFIG_STRICT_MODULE_RWX=y
 CONFIG_SLAB_FREELIST_HARDENED=y
@@ -67,9 +83,7 @@ CONFIG_SHUFFLE_PAGE_ALLOCATOR=y
 CONFIG_HARDENED_USERCOPY=y
 CONFIG_RANDOMIZE_KSTACK_OFFSET_DEFAULT=y
 CONFIG_INIT_ON_ALLOC_DEFAULT_ON=y
-
 # CONFIG_INIT_ON_FREE_DEFAULT_ON is not set
-CONFIG_CFI_CLANG=y
 CONFIG_SECURITY_YAMA=y
 CONFIG_SECURITY_LANDLOCK=y
 CONFIG_SECURITY_LOCKDOWN_LSM=y
@@ -79,7 +93,7 @@ CONFIG_BPF_UNPRIV_DEFAULT_OFF=y
 # CONFIG_KEXEC is not set
 # CONFIG_KEXEC_FILE is not set
 
-# 8. Jaringan & Bluetooth (QCA9377 + RTL8111 + BTUSB)
+# 9. Jaringan & Bluetooth (QCA9377 + RTL8111 + BTUSB)
 CONFIG_ATH10K=m
 CONFIG_ATH10K_PCI=m
 CONFIG_R8169=m
@@ -88,7 +102,7 @@ CONFIG_BT_RFCOMM=m
 CONFIG_BT_BNEP=m
 CONFIG_BT_HCIBTUSB=m
 
-# 9. Gaming & input laptop (NTSYNC + HID)
+# 10. Gaming & input laptop (NTSYNC + HID)
 CONFIG_NTSYNC=m
 CONFIG_FUTEX=y
 CONFIG_FUTEX_PI=y
@@ -98,13 +112,13 @@ CONFIG_HIDRAW=y
 CONFIG_UHID=y
 CONFIG_USB_HIDDEV=y
 
-# 10. AI lokal & I/O cepat
+# 11. AI lokal & I/O cepat
 CONFIG_IO_URING=y
 CONFIG_FUSE_FS=m
 CONFIG_SQUASHFS=m
 CONFIG_SQUASHFS_ZSTD=y
 
-# 11. Development (Docker/Podman/Distrobox, KVM AMD, nftables)
+# 12. Development (Docker/Podman/Distrobox, KVM AMD, nftables)
 CONFIG_OVERLAY_FS=m
 CONFIG_BRIDGE=m
 CONFIG_VETH=m
@@ -119,12 +133,12 @@ CONFIG_DEBUG_INFO_BTF=y
 CONFIG_IKCONFIG=y
 CONFIG_IKCONFIG_PROC=y
 
-# 12. AppArmor & LSM Stack
+# 13. AppArmor & LSM Stack
 CONFIG_SECURITY_APPARMOR=y
 CONFIG_AUDIT=y
-CONFIG_LSM="landlock,lockdown,yama,integrity,apparmor,bpf"
+CONFIG_LSM="landlock,lockdown,yama,apparmor,bpf"
 
-# 13. Efisiensi daya & baterai AMD Ryzen Mobile
+# 14. Efisiensi daya & baterai AMD Ryzen Mobile
 CONFIG_X86_AMD_PSTATE=y
 CONFIG_X86_AMD_PSTATE_DEFAULT_MODE=3
 # CONFIG_X86_INTEL_PSTATE is not set
@@ -134,7 +148,7 @@ CONFIG_PCIEASPM=y
 CONFIG_PCIEASPM_DEFAULT=y
 CONFIG_SND_HDA_POWER_SAVE_DEFAULT=1
 
-# 14. Audio AMD HDA Realtek ALC269 & HDMI
+# 15. Audio AMD HDA Realtek ALC269 & HDMI
 CONFIG_SOUND=y
 CONFIG_SND=m
 CONFIG_SND_HRTIMER=m
@@ -145,15 +159,10 @@ CONFIG_SND_HDA_CODEC_HDMI=m
 CONFIG_SND_HDA_RECONFIG=y
 CONFIG_SND_HDA_HWDEP=y
 
-# 15. Kamera USB (UVC)
+# 16. Kamera USB (UVC)
 CONFIG_MEDIA_USB_SUPPORT=y
 CONFIG_USB_VIDEO_CLASS=m
 
-# 16. Kriptografi pasca-kuantum (ML-DSA / FIPS 204)
+# 17. Kriptografi & module signing (aktifkan hanya jika kunci CI sudah siap)
 CONFIG_CRYPTO_MLDSA=y
-CONFIG_MODULE_SIG=y
-CONFIG_MODULE_SIG_SHA512=y
-
-
-# 17. LUKS
-CONFIG_DM_INTEGRITY=y
+# CONFIG_MODULE_SIG is not set
