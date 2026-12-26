@@ -1,7 +1,7 @@
 # Maintainer: Al Muhdil Karim (null) <null@yuros.org>
 
 pkgbase=linux
-pkgver=7.4
+pkgver=7.3.11
 pkgrel=1
 pkgdesc='Linux'
 url='https://github.com/almuhdilkarim/karamel'
