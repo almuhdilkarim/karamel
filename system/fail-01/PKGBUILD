@@ -1,0 +1,130 @@
+# Maintainer: Karim
+
+pkgbase=linux-karim
+pkgver=7.4
+pkgrel=1
+pkgdesc='Custom LLVM/Clang Linux 7.4 kernel for AMD Ryzen Raven/Picasso (UKI + LUKS)'
+arch=('x86_64')
+url='https://www.kernel.org/'
+license=('GPL-2.0-only')
+makedepends=(
+  'bc' 'cpio' 'gettext' 'libelf' 'pahole' 'perl' 'python' 'tar' 'xz'
+  'clang' 'lld' 'llvm' 'kmod'
+)
+options=('!strip' '!debug')
+
+source=(
+  "https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-${pkgver}.tar.xz"
+  'system.frag'
+  'linux-karim.preset'
+)
+sha256sums=(
+  'SKIP'
+  'SKIP'
+  'SKIP'
+)
+
+export KBUILD_BUILD_HOST='archlinux'
+export KBUILD_BUILD_USER='builder'
+export KBUILD_BUILD_TIMESTAMP="$(date -Ru ${SOURCE_DATE_EPOCH:-$(date +%s)})"
+
+prepare() {
+  cd "${srcdir}/linux-${pkgver}"
+
+  make LLVM=1 mrproper
+
+  if [ -f "${srcdir}/config" ]; then
+    cp "${srcdir}/config" .config
+  else
+    make LLVM=1 defconfig
+  fi
+
+  if [ -f "${srcdir}/lsmod.list" ]; then
+    make LLVM=1 LSMOD="${srcdir}/lsmod.list" localmodconfig
+  fi
+
+  scripts/kconfig/merge_config.sh -m .config "${srcdir}/system.frag"
+
+  if [ -x scripts/config ]; then
+    scripts/config --disable LTO_CLANG_THIN \
+                    --disable LTO_CLANG_FULL \
+                    --disable CFI_CLANG \
+                    --disable SHADOW_CALL_STACK \
+                    --disable KASAN || true
+  fi
+
+  make LLVM=1 olddefconfig
+
+  scripts/config --set-str LOCALVERSION "-karim"
+  make LLVM=1 olddefconfig
+
+  cp .config "${srcdir}/config.karim"
+}
+
+build() {
+  cd "${srcdir}/linux-${pkgver}"
+  make LLVM=1 -j"$(nproc)" all
+}
+
+_package-linux-karim() {
+  pkgdesc="The ${pkgdesc} kernel and modules"
+  depends=('coreutils' 'kmod' 'mkinitcpio')
+  optdepends=(
+    'linux-firmware: firmware images needed for some devices'
+    'sof-firmware: Sound Open Firmware'
+  )
+  provides=('VIRTUAL-KERNEL-mgr' 'LINUX-KERNEL')
+  backup=("etc/mkinitcpio.d/${pkgbase}.preset")
+
+  cd "${srcdir}/linux-${pkgver}"
+  local _krel
+  _krel="$(make LLVM=1 -s kernelrelease)"
+  local _moddir="${pkgdir}/usr/lib/modules/${_krel}"
+
+  # Pasang modul ke /usr/lib/modules/<krel>
+  make LLVM=1 INSTALL_MOD_PATH="${pkgdir}/usr" INSTALL_MOD_STRIP=1 modules_install
+
+  # Hapus symlink build/source agar tidak konflik dengan linux-karim-headers
+  rm -f "${_moddir}/build" "${_moddir}/source"
+
+  # Tulis pkgbase untuk mkinitcpio
+  printf '%s\n' "${pkgbase}" > "${_moddir}/pkgbase"
+
+  # Pasang vmlinuz dan config ke /boot/kernel
+  install -Dm644 "$(make LLVM=1 -s image_name)" "${pkgdir}/boot/kernel/vmlinuz-karim"
+  install -Dm644 "${srcdir}/config.karim" "${pkgdir}/boot/config-${pkgbase}"
+
+  # Pasang preset mkinitcpio (dengan backup)
+  install -Dm644 "${srcdir}/linux-karim.preset" "${pkgdir}/etc/mkinitcpio.d/${pkgbase}.preset"
+
+  # Regenerasi depmod di dalam ${pkgdir}/usr (cocok dengan INSTALL_MOD_PATH)
+  depmod -b "${pkgdir}/usr" "${_krel}"
+}
+
+_package-linux-karim-headers() {
+  pkgdesc="Headers and scripts for building modules for the ${pkgdesc} kernel"
+  depends=('pahole')
+
+  cd "${srcdir}/linux-${pkgver}"
+  local _krel
+  _krel="$(make LLVM=1 -s kernelrelease)"
+  local _builddir="${pkgdir}/usr/lib/modules/${_krel}/build"
+
+  install -Dt "${_builddir}" -m644 .config Makefile Module.symvers System.map
+  install -Dt "${_builddir}/kernel" -m644 kernel/Makefile
+  install -Dt "${_builddir}/arch/x86" -m644 arch/x86/Makefile
+  cp -t "${_builddir}" -a include scripts
+
+  cp -t "${_builddir}/arch/x86" -a arch/x86/include
+  install -Dt "${_builddir}/arch/x86/kernel" -m644 arch/x86/kernel/asm-offsets.s
+
+  find "${_builddir}" -type f -name '*.o' -delete
+  find "${_builddir}" -type f -name '*.cmd' -delete
+}
+
+pkgname=("${pkgbase}" "${pkgbase}-headers")
+for _p in "${pkgname[@]}"; do
+  eval "package_${_p}() {
+    _package-${_p}
+  }"
+done
