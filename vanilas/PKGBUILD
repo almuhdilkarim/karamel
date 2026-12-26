@@ -28,9 +28,10 @@ makedepends=(
 )
 options=('!strip' '!debug')
 
+_srcname="linux-${pkgver}"
 
 source=(
-  "https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-${pkgver}.tar.xz"
+  "https://cdn.kernel.org/pub/linux/kernel/v7.x/${_srcname}.tar.xz"
   "config.x86_64"
 )
 
