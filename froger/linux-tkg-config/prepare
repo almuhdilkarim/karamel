@@ -644,9 +644,9 @@ _tkg_initscript() {
     _die "the 'git' command is not installed. Please install it then re-run the install script of linux-tkg."
   fi
 
-  if ! git status > /dev/null 2>&1; then
-    _die "linux-tkg needs to be git cloned. Please delete the current linux-tkg folder and re-create it with: git clone --depth=1 https://github.com/Frogging-Family/linux-tkg.git"
-  fi
+  #if ! git status > /dev/null 2>&1; then
+  #  _die "linux-tkg needs to be git cloned. Please delete the current linux-tkg folder and re-create it with: git clone --depth=1 https://github.com/Frogging-Family/linux-tkg.git"
+  #fi
 
   for _deprecated_var in "${_deprecated_config_vars[@]}"; do
     if [ -n "${!_deprecated_var}" ]; then
