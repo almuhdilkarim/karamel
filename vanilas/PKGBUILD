@@ -30,7 +30,7 @@ options=('!strip' '!debug')
 
 
 source=(
-  "https://cdn.kernel.org/pub/linux/kernel/v7.x/${_srcname}.tar.xz"
+  "https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-${pkgver}.tar.xz"
   "config.x86_64"
 )
 
@@ -41,7 +41,6 @@ sha256sums=(
   'SKIP'
 )
 
-_srcname="linux-${pkgver}"
 
 export KBUILD_BUILD_HOST=ravens-linux
 export KBUILD_BUILD_USER="${pkgbase}"
