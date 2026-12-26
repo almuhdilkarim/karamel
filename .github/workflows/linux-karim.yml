@@ -10,7 +10,7 @@ on:
       - 'system/lsmod.list'
       - 'system/system.frag'
       - 'system/linux-karim.preset'
-      - '.github/workflows/build-linux-karim.yml'
+      - '.github/workflows/linux-karim.yml'
 
 permissions:
   contents: write
