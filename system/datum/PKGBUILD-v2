@@ -1,4 +1,4 @@
-# Maintainer: Al Muhdil Karim <null@yuros.org>
+# Maintainer: al muhdil karim <null@yuros.org>
 pkgbase=linux-karim
 pkgname=('linux-karim' 'linux-karim-headers')
 pkgver=7.4
