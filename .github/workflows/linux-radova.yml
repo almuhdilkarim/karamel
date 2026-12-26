@@ -1,4 +1,4 @@
-name: Build Kernel linux-radova
+name: Build linux Radova
 
 on:
   workflow_dispatch:
