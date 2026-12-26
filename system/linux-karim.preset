@@ -1,0 +1,9 @@
+# mkinitcpio preset file for the Linux Karim package
+
+ALL_kver='/boot/kernel/vmlinuz-karim'
+PRESETS=('default' 'fallback')
+
+default_uki='/boot/efi/linux/linux-karim.efi'
+
+fallback_uki='/boot/efi/linux/linux-karim-fallback.efi'
+fallback_options='-S autodetect'
