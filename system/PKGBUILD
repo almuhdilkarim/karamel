@@ -1,5 +1,6 @@
-# Maintainer: al muhdil karim <null@yuros.org>
-pkgname=linux-karim
+# Maintainer: Al Muhdil Karim <null@yuros.org>
+pkgbase=linux-karim
+pkgname=('linux-karim' 'linux-karim-headers')
 pkgver=7.4
 pkgrel=1
 pkgdesc='Custom LLVM/Clang Linux 7.4 kernel tuned for AMD Ryzen Raven/Picasso (localmodconfig)'
@@ -7,6 +8,7 @@ arch=('x86_64')
 url='https://www.kernel.org/'
 license=('GPL-2.0-only')
 makedepends=('clang' 'lld' 'llvm' 'bc' 'libelf' 'pahole' 'tar' 'xz')
+backup=('etc/mkinitcpio.d/linux-karim.preset')
 options=('!strip' '!debug')
 
 source=(
@@ -109,14 +111,57 @@ build() {
   make LLVM=1 -j"$(nproc)"
 }
 
-package() {
+_package-linux-karim() {
+  pkgdesc='Custom LLVM/Clang Linux 7.4 kernel tuned for AMD Ryzen Raven/Picasso (localmodconfig)'
+
   local kdir="${srcdir}/linux-${pkgver}"
-  local moddir="${pkgdir}/usr/lib/modules/${pkgver}-${pkgname}"
+  local krel
+  krel="$(make -C "${kdir}" LLVM=1 -s kernelrelease)"
+  local moddir="${pkgdir}/usr/lib/modules/${krel}"
 
   cd "${kdir}"
   make LLVM=1 INSTALL_MOD_PATH="${pkgdir}/usr" INSTALL_MOD_STRIP=1 modules_install
 
-  install -Dm644 "$(make LLVM=1 -s image_name)" "${pkgdir}/usr/lib/modules/${pkgver}-${pkgname}/vmlinuz"
-  install -Dm644 .config "${pkgdir}/boot/config-${pkgname}"
-  install -Dm644 System.map "${pkgdir}/boot/System.map-${pkgname}"
+  install -Dm644 "$(make LLVM=1 -s image_name)" "${pkgdir}/boot/kernel/vmlinuz-karim"
+  install -Dm644 .config "${pkgdir}/boot/config-${pkgbase}"
+  install -Dm644 System.map "${pkgdir}/boot/System.map-${pkgbase}"
+
+  printf '%s\n' "${pkgbase}" | install -Dm644 /dev/stdin "${moddir}/pkgbase"
+
+  install -Dm644 /dev/stdin "${pkgdir}/etc/mkinitcpio.d/${pkgbase}.preset" <<EOF
+# mkinitcpio preset file for the '${pkgbase}' package
+
+ALL_kver='/boot/kernel/vmlinuz-karim'
+PRESETS=('default' 'fallback')
+
+default_uki='/efi/EFI/Linux/${pkgbase}.efi'
+
+fallback_uki='/efi/EFI/Linux/${pkgbase}-fallback.efi'
+fallback_options='-S autodetect'
+EOF
 }
+
+_package-linux-karim-headers() {
+  pkgdesc='Headers and build scripts for Linux 7.4 karim kernel'
+
+  local kdir="${srcdir}/linux-${pkgver}"
+  local krel
+  krel="$(make -C "${kdir}" LLVM=1 -s kernelrelease)"
+  local builddir="${pkgdir}/usr/lib/modules/${krel}/build"
+
+  cd "${kdir}"
+  install -Dt "${builddir}" -m644 .config Makefile Module.symvers System.map
+  install -Dt "${builddir}/kernel" -m644 kernel/Makefile
+  install -Dt "${builddir}/arch/x86" -m644 arch/x86/Makefile
+  cp -t "${builddir}" -a include scripts
+
+  install -Dt "${builddir}/arch/x86/kernel" -m644 arch/x86/kernel/asm-offsets.s
+  install -Dt "${builddir}/drivers/md" -m644 drivers/md/*.h
+  install -Dt "${builddir}/net/mac80211" -m644 net/mac80211/*.h
+
+  cp -t "${builddir}/arch/x86" -a arch/x86/include
+  find "${builddir}" -type f -name '*.o' -delete
+}
+
+eval "package_${pkgbase}() { _package-linux-karim; }"
+eval "package_${pkgbase}-headers() { _package-linux-karim-headers; }"
