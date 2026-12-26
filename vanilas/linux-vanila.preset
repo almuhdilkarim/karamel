@@ -1,0 +1,21 @@
+#--------------------------------------------------------
+# LINUX VANILA - RAVENS LEVEL-02 PROTOCOLS
+# bootram preset file for the Ravens Linux
+#--------------------------------------------------------
+
+ALL_config="/etc/mkinitcpio.d/default.conf"
+ALL_kver="/boot/kernel/vmlinuz-linux-vanila"
+#ALL_kerneldest="/boot/vmlinuz-linux-vanila"
+
+PRESETS=('default')
+#PRESETS=('default' 'fallback')
+
+#default_config="/etc/mkinitcpio.d/primary.conf"
+#default_image="/boot/kernel/initramfs-linux-vanila.img"
+default_uki="/boot/efi/linux/linux-vanila.efi"
+#default_options="--splash /usr/share/systemd/bootctl/splash-arch.bmp"
+
+#fallback_config="/etc/mkinitcpio.d/recovery.conf"
+#fallback_image="/boot/kernel/initramfs-linux-lts-fallback.img"
+#fallback_uki="/boot/efi/linux/linux-vanila-fallback.efi"
+#fallback_options="-S autodetect"
