@@ -346,11 +346,11 @@ hackheaders() {
 }
 
 source /dev/stdin <<EOF
-package_${pkgbase}() {
+package_linux-karim() {
 hackbase
 }
 
-package_${pkgbase}-headers() {
+package_linux-karim-headers() {
 hackheaders
 }
 EOF
