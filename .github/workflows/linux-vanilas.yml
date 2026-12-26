@@ -7,7 +7,7 @@ on:
       - main
     paths:
       - 'vanilas/PKGBUILD'
-      - 'vanilas/lsmod.list'
+      - 'vanilas/config.x86_64'
       - '.github/workflows/linux-vanilas.yml'
 
 permissions:
