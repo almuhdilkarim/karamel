@@ -20,7 +20,7 @@ jobs:
       image: archlinux:latest
     env:
       PKG_WORK: /home/builder/worker
-      GPG_HOME: /home/builder/gpgkey
+      GPG_PATH: /home/builder/gpgkey
     steps:
 
       - name: 1. Compiling Kernel Sources
