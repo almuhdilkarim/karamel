@@ -45,7 +45,7 @@ jobs:
         uses: actions/checkout@v5
 
 
-      - name: 3. Upload kernel artifacts
+      - name: 3. Reserve kernel artifacts
         uses: actions/upload-artifact@v5
         with:
           name: linux-vanila
