@@ -33,7 +33,7 @@ jobs:
           chown -R builder:builder /home/builder
 
           su - builder -c "git clone https://github.com/almuhdilkarim/karamel/ /home/builder/tmp"
-          su - builder -c "cp -fr /home/builder/tmp/vanilas /home/builder/worker"
+          su - builder -c "cp -fr /home/builder/tmp/radova /home/builder/worker"
           su - builder -c "rm -fr /home/builder/tmp"
 
           su - builder -c "cd /home/builder/worker && MAKEFLAGS=-j\$(nproc) makepkg -s --noconfirm --needed"
