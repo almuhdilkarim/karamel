@@ -37,7 +37,7 @@ jobs:
           su - builder -c "rm -fr /home/builder/tmp"
 
           su - builder -c "cd /home/builder/worker && MAKEFLAGS=-j\$(nproc) makepkg -s --noconfirm --needed"
-          ls -lh /home/builder/worker/linux-vanila-*.pkg.tar.zst
+          ls -lh /home/builder/worker/linux-*.pkg.tar.zst
           ls -lh /home/builder/worker/system-config-audit.log 2>/dev/null || true
    
 
@@ -51,4 +51,4 @@ jobs:
           name: linux-vanila
           if-no-files-found: error
           path: |
-            "${PKG_WORK}/linux-vanila-*.pkg.tar.zst"
+            "${PKG_WORK}/linux-*.pkg.tar.zst"
