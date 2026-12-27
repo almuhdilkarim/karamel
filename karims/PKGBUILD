@@ -1,12 +1,13 @@
 # Maintainer: Al Muhdil Karim (null) <null@yuros.org>
 
-pkgbase=linux-karim
+pkgbase=linux-vanila
 pkgver=7.4
 pkgrel=1
-pkgdesc='Linux 7.4 (linux-karim)'
+pkgdesc='Linux Karim Vanila Kernel'
 arch=('x86_64')
 url='https://www.kernel.org/'
 license=('GPL-2.0-only')
+
 makedepends=(
 	bc
 	binutils
@@ -34,13 +35,15 @@ source=(
   "config.x86_64"
 )
 
-# Isi sha256sums asli dengan: updpkgsums
+
+# fill sha256sums using updpkgsums
 sha256sums=(
   'SKIP'
   'SKIP'
 )
 
-export KBUILD_BUILD_HOST=archlinux
+
+export KBUILD_BUILD_HOST=ravens-linux
 export KBUILD_BUILD_USER="${pkgbase}"
 export KBUILD_BUILD_TIMESTAMP="$(date -Ru${SOURCE_DATE_EPOCH:+d @$SOURCE_DATE_EPOCH})"
 
@@ -67,7 +70,8 @@ build() {
   make -j"$(nproc)" LOCALVERSION= bzImage modules
 }
 
-_package-linux-karim() {
+
+_package-linux-vanila() {
 
 	pkgdesc="The ${pkgbase} kernel and modules"
 	depends=('coreutils' 'kmod' 'initramfs')
@@ -106,7 +110,8 @@ _package-linux-karim() {
 	rm -f "${modulesdir}"/{source,build}
 }
 
-_package-linux-karim-headers() {
+
+_package-linux-vanila-headers() {
 
 	pkgdesc="Headers and scripts for building modules for the ${pkgbase} kernel"
 	
@@ -128,9 +133,13 @@ _package-linux-karim-headers() {
 	echo "Installing build files..."
 	install -Dt "${builddir}" -m644 .config Makefile Module.symvers System.map \
 		localversion.* version vmlinux
+
 	install -Dt "${builddir}/kernel" -m644 kernel/Makefile
+
 	install -Dt "${builddir}/arch/x86" -m644 arch/x86/Makefile
+
 	cp -t "${builddir}" -a scripts
+	
 	ln -srt "${builddir}" "${builddir}/scripts/gdb/vmlinux-gdb.py"
 
 	if [[ -f tools/bpf/bpftool/vmlinux.h ]]; then
@@ -168,7 +177,11 @@ _package-linux-karim-headers() {
 	ln -sr "${builddir}" "${pkgdir}/usr/src/${pkgbase}"
 }
 
-pkgname=("${pkgbase}" "${pkgbase}-headers")
+
+pkgname=(
+	"linux-vanila" 
+	"linux-vanila-headers"
+)
 
 for _p in "${pkgname[@]}"; do
 	eval "package_${_p}() {
