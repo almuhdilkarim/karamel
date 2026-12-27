@@ -40,14 +40,10 @@ jobs:
           ls -lh /home/builder/worker/
    
 
-      - name: 2. Checkout Work repository
-        uses: actions/checkout@v5
-
-
       - name: 3. Reserve kernel artifacts
         uses: actions/upload-artifact@v5
         with:
           name: linux-vanila
           if-no-files-found: error
           path: |
-            "${PKG_WORK}/linux-*.pkg.tar.zst"
+            "/home/builder/worker/linux-vanila-*.pkg.tar.zst"

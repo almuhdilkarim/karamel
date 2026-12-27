@@ -179,8 +179,8 @@ _package-linux-kernel-headers() {
 
 
 pkgname=(
-	"linux-kernel" 
-	"linux-kernel-headers"
+	"linux-vanila" 
+	"linux-vanila-headers"
 )
 
 for _p in "${pkgname[@]}"; do
