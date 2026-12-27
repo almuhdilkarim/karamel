@@ -37,8 +37,7 @@ jobs:
           su - builder -c "rm -fr /home/builder/tmp"
 
           su - builder -c "cd /home/builder/worker && MAKEFLAGS=-j\$(nproc) makepkg -s --noconfirm --needed"
-          ls -lh /home/builder/worker/linux-*.pkg.tar.zst
-          ls -lh /home/builder/worker/system-config-audit.log 2>/dev/null || true
+          ls -lh /home/builder/worker/
    
 
       - name: 2. Checkout Work repository
