@@ -8,6 +8,7 @@ on:
     paths:
       - 'vanilas/PKGBUILD'
       - 'vanilas/config.x86_64'
+      - 'vanilas/linux-vanila.preset'
       - '.github/workflows/linux-vanilas.yml'
 
 permissions:
