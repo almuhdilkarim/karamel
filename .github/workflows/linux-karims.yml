@@ -6,8 +6,8 @@ on:
     branches:
       - main
     paths:
-      - 'vanilas/PKGBUILD'
-      - 'vanilas/config.x86_64'
+      - 'karims/PKGBUILD'
+      - 'karims/config.x86_64'
       - '.github/workflows/linux-karim.yml'
 
 permissions:

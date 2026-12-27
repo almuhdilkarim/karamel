@@ -6,8 +6,8 @@ on:
     branches:
       - main
     paths:
-      - 'vanilas/PKGBUILD'
-      - 'vanilas/config.x86_64'
+      - 'radova/PKGBUILD'
+      - 'radova/config.x86_64'
       - '.github/workflows/linux-radova.yml'
 
 permissions:
