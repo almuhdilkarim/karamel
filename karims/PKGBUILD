@@ -1,6 +1,6 @@
 # Maintainer: Al Muhdil Karim (null) <null@yuros.org>
 
-pkgbase=linux-vanila
+pkgbase=linux-karim
 pkgver=7.4
 pkgrel=1
 pkgdesc='Linux Karim Vanila Kernel'
@@ -71,7 +71,7 @@ build() {
 }
 
 
-_package-linux-vanila() {
+_package-linux-karim() {
 
 	pkgdesc="The ${pkgbase} kernel and modules"
 	depends=('coreutils' 'kmod' 'initramfs')
@@ -111,7 +111,7 @@ _package-linux-vanila() {
 }
 
 
-_package-linux-vanila-headers() {
+_package-linux-karim-headers() {
 
 	pkgdesc="Headers and scripts for building modules for the ${pkgbase} kernel"
 	
@@ -179,8 +179,8 @@ _package-linux-vanila-headers() {
 
 
 pkgname=(
-	"linux-vanila" 
-	"linux-vanila-headers"
+	"linux-karim" 
+	"linux-karim-headers"
 )
 
 for _p in "${pkgname[@]}"; do

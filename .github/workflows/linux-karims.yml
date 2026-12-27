@@ -6,10 +6,8 @@ on:
     branches:
       - main
     paths:
-      - 'karims/PKGBUILD'
-      - 'karims/lsmod.list'
-      - 'karims/system.frag'
-      - 'karims/linux-karim.preset'
+      - 'vanilas/PKGBUILD'
+      - 'vanilas/config.x86_64'
       - '.github/workflows/linux-karim.yml'
 
 permissions:
@@ -18,50 +16,35 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+    env:
+      PKG_WORK: /home/builder/worker
+      GPG_PATH: /home/builder/gpgkey
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
 
-      - name: Setup Arch Linux build container
+      - name: 1. Compiling Kernel Sources
         run: |
-          docker run --rm -i \
-            -v "${GITHUB_WORKSPACE}:/work" \
-            -w /work/system \
-            archlinux:base-devel \
-            bash -lc '
-              set -euo pipefail
-              pacman-key --init
-              pacman-key --populate archlinux
-              pacman -Syu --noconfirm --needed base-devel clang lld llvm bc libelf pahole tar xz zstd git
+          set -euo pipefail
+          pacman -Syu --noconfirm --needed base-devel clang lld llvm bc libelf pahole tar xz zstd git
 
-              useradd -m -G wheel builder
-              echo "builder ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/builder
-              chown -R builder:builder /work/system
+          useradd -m -G wheel builder
+          echo "builder ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/builder
+          chown -R builder:builder /home/builder
 
-              su - builder -c "git clone https://github.com/almuhdilkarim/karamel/ /work/system/tempor"
-              su - builder -c "cp /work/system/tempor/system/config.x86_64 /work/system/" 
-              su - builder -c "rm -fr /work/system/tempor"
+          su - builder -c "git clone https://github.com/almuhdilkarim/karamel/ /home/builder/tmp"
+          su - builder -c "cp -fr /home/builder/tmp/vanilas /home/builder/worker"
+          su - builder -c "rm -fr /home/builder/tmp"
 
-              su - builder -c "cd /work/system && MAKEFLAGS=-j\$(nproc) makepkg -s --noconfirm --needed"
-              ls -lh /work/system/linux-karim-*.pkg.tar.zst
-              ls -lh /work/system/system-config-audit.log 2>/dev/null || true
-            '
+          su - builder -c "cd /home/builder/worker && MAKEFLAGS=-j\$(nproc) makepkg -s --noconfirm --needed"
+          ls -lh /home/builder/worker/
 
-      - name: Upload kernel artifacts
-        uses: actions/upload-artifact@v4
+          # copy to host runner directory
+          cp /home/builder/worker/linux-karim-*.pkg.tar.zst "${GITHUB_WORKSPACE}/"
+
+      - name: 3. Reserve kernel artifacts
+        uses: actions/upload-artifact@v5
         with:
-          name: linux-karim-packages
+          name: linux-karim
           if-no-files-found: error
-          path: |
-            system/linux-karim-*.pkg.tar.zst
-
-      - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ github.event.inputs.tag || github.ref_name }}
-          name: linux-karim ${{ github.event.inputs.tag || github.ref_name }}
-          draft: false
-          prerelease: false
-          files: |
-            system/linux-karim-*.pkg.tar.zst
+          path: linux-karim-*.pkg.tar.zst
