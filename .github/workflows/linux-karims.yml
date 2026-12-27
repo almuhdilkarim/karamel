@@ -9,7 +9,7 @@ on:
       - 'karims/PKGBUILD'
       - 'karims/config.x86_64'
       - 'karims/linux-karim.preset'
-      - '.github/workflows/linux-karim.yml'
+      - '.github/workflows/linux-karims.yml'
 
 permissions:
   contents: write
