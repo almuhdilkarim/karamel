@@ -71,7 +71,7 @@ build() {
 }
 
 
-_package-linux-kernel() {
+_package-linux-vanila() {
 
 	pkgdesc="The ${pkgbase} kernel and modules"
 	depends=('coreutils' 'kmod' 'initramfs')
@@ -111,7 +111,7 @@ _package-linux-kernel() {
 }
 
 
-_package-linux-kernel-headers() {
+_package-linux-vanila-headers() {
 
 	pkgdesc="Headers and scripts for building modules for the ${pkgbase} kernel"
 	
