@@ -8,6 +8,7 @@ on:
     paths:
       - 'radova/PKGBUILD'
       - 'radova/config.x86_64'
+      - 'radova/linux-radova.preset'
       - '.github/workflows/linux-radova.yml'
 
 permissions:
