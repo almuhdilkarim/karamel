@@ -8,6 +8,7 @@ on:
     paths:
       - 'karims/PKGBUILD'
       - 'karims/config.x86_64'
+      - 'karims/linux-karim.preset'
       - '.github/workflows/linux-karim.yml'
 
 permissions:
