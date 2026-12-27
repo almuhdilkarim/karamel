@@ -41,7 +41,6 @@ jobs:
 
           # copy to host runner directory
           cp /home/builder/worker/linux-vanila-*.pkg.tar.zst "${GITHUB_WORKSPACE}/"
-   
 
       - name: 3. Reserve kernel artifacts
         uses: actions/upload-artifact@v5
