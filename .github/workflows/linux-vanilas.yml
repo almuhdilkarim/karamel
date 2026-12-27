@@ -38,6 +38,9 @@ jobs:
 
           su - builder -c "cd /home/builder/worker && MAKEFLAGS=-j\$(nproc) makepkg -s --noconfirm --needed"
           ls -lh /home/builder/worker/
+
+          # copy to host runner directory
+          cp /home/builder/worker/linux-vanila-*.pkg.tar.zst "${GITHUB_WORKSPACE}/"
    
 
       - name: 3. Reserve kernel artifacts
@@ -45,5 +48,4 @@ jobs:
         with:
           name: linux-vanila
           if-no-files-found: error
-          path: |
-            "/home/builder/worker/linux-vanila-*.pkg.tar.zst"
+          path: linux-vanila-*.pkg.tar.zst
