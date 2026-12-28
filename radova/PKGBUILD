@@ -67,16 +67,24 @@ prepare() {
     echo "-${pkgrel}" > localversion.10-pkgrel
     echo "${pkgbase#linux}" > localversion.20-pkgname
 
-	echo "Applying bore scheduler..."
+	echo ""
+	echo  "[PATCH 1] --Applying bore scheduler..."
+	echo ""
 	patch -Np1 < "../${_srcbore}"
 
-	echo "Applying glitched patch..."
+	echo ""
+	echo "[PATCH 2] -- Applying glitched patch..."
+	echo ""
 	patch -Np1 -i "${srcdir}/radova-glitch.patch"
 
-	echo "Applying cleareds patch..."
+	echo ""
+	echo "[PATCH 3] -- Applying cleareds patch..."
+	echo ""
 	patch -Np1 -i "${srcdir}/radova-clears.patch"
 
-	echo "Applying glitchcf patch..."
+	echo ""
+	echo "[PATCH 4] -- Applying glitchcf patch..."
+	echo ""
 	patch -Np1 -i "${srcdir}/radova-glitcfs.patch"
 
 

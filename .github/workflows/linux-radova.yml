@@ -10,6 +10,9 @@ on:
       - 'radova/config.x86_64'
       - 'radova/linux-radova.preset'
       - 'radova/radova-glitch.patch'
+      - 'radova/radova-boresh.patch'
+      - 'radova/radova-clears.patch'
+      - 'radova/radova-glitcfs.patch'
       - '.github/workflows/linux-radova.yml'
 
 permissions:
