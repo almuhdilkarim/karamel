@@ -45,23 +45,3 @@ index 30c1142..4345075 100644
  	max_rshare = min(32UL*1024*1024, limit);
  
  	init_net.ipv4.sysctl_tcp_wmem[0] = PAGE_SIZE;
-
-# [Patch 3/4] kernel/Kconfig.hz: add balanced HZ_500 timer frequency option
-# Origin: Radova Linux (Al Muhdil Karim)
-# Note  : Keep HZ_500 as the single timer frequency addition alongside BORE.
-diff --git a/kernel/Kconfig.hz b/kernel/Kconfig.hz
---- a/kernel/Kconfig.hz
-+++ b/kernel/Kconfig.hz
-@@ -39,6 +39,14 @@ choice
- 	 on SMP and NUMA systems and exactly dividing by both PAL and
- 	 NTSC frame rates for video and multimedia work.
- 
-+	config HZ_500
-+		bool "500 HZ"
-+	help
-+	 500 Hz is a balanced timer frequency. Provides fast interactivity
-+	 on desktops with great smoothness without increasing CPU power
-+	 consumption and sacrificing the battery life on laptops.
-+
- 	config HZ_1000
- 		bool "1000 HZ"
