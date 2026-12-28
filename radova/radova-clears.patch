@@ -23,7 +23,7 @@ index c9338f9..6974fbf 100644
  static void pci_dev_d3_sleep(struct pci_dev *dev)
  {
 -- 
-https://clearlinux.org
+2.55.0
 
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Arjan van de Ven <arjan@linux.intel.com>
@@ -49,7 +49,7 @@ index 30c1142..4345075 100644
  
  	init_net.ipv4.sysctl_tcp_wmem[0] = PAGE_SIZE;
 -- 
-https://clearlinux.org
+2.55.0
 
 From 48dc9669f8db68adc480ffc2698ed8204440e45b Mon Sep 17 00:00:00 2001
 From: Arjan van de Ven <arjan@linux.intel.com>
