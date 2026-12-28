@@ -70,6 +70,9 @@ prepare() {
 	echo "Applying bore scheduler..."
 	patch -Np1 < "../${_srcbore}"
 
+	echo "Applying bore patchers..."
+	patch -Np1 -i "${srcdir}/radova-boresh.patch"
+
 	echo "Applying glitched patch..."
 	patch -Np1 -i "${srcdir}/radova-glitch.patch"
 
@@ -79,8 +82,7 @@ prepare() {
 	echo "Applying glitchcf patch..."
 	patch -Np1 -i "${srcdir}/radova-glitcfs.patch"
 
-	echo "Applying boresh patch..."
-	patch -Np1 -i "${srcdir}/radova-boresh.patch"
+
 
     echo "Setting config..."
     cp ../config.x86_64 .config
