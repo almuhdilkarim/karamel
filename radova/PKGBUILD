@@ -34,12 +34,14 @@ _srcbore="0001-linux7.4-rc7-bore-7.0.6.patch"
 source=(
 	"https://raw.githubusercontent.com/firelzrd/bore-scheduler/refs/heads/main/patches/stable/${_srcbore}"
   	"https://cdn.kernel.org/pub/linux/kernel/v7.x/${_srcname}.tar.xz"
+	"radova-glitch.patch"
   	"config.x86_64"
 )
 
 
 # fill sha256sums using updpkgsums
 sha256sums=(
+  'SKIP'
   'SKIP'
   'SKIP'
   'SKIP'
