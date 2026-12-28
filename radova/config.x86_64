@@ -1,6 +1,6 @@
 #
 # Automatically generated file; DO NOT EDIT.
-# Linux/x86 7.3.10-hardened1 Kernel Configuration
+# Linux/x86 7.4.1 Linux Karim Vanila Kernel Configuration
 #
 CONFIG_CC_VERSION_TEXT="gcc (GCC) 16.2.1 20260810"
 CONFIG_CC_IS_GCC=y
@@ -12488,3 +12488,11 @@ CONFIG_MEMTEST=y
 CONFIG_IO_URING_ZCRX=y
 CONFIG_IO_URING_BPF=y
 CONFIG_IO_URING_BPF_OPS=y
+
+
+#
+# Bore Scheduler
+#
+# Enable bore scheduler
+
+CONFIG_SCHED_BORE=y
