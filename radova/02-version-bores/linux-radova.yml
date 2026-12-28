@@ -1,0 +1,55 @@
+name: build-linux-radova
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'radova/PKGBUILD'
+      - 'radova/config.x86_64'
+      - 'radova/linux-radova.preset'
+      - 'radova/radova-glitch.patch'
+      - 'radova/radova-boresh.patch'
+      - 'radova/radova-clears.patch'
+      - 'radova/radova-glitcfs.patch'
+      - '.github/workflows/linux-radova.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+    env:
+      PKG_WORK: /home/builder/worker
+      GPG_PATH: /home/builder/gpgkey
+    steps:
+
+      - name: 1. Compiling Kernel Sources
+        run: |
+          set -euo pipefail
+          pacman -Syu --noconfirm --needed base-devel clang lld llvm bc libelf pahole tar xz zstd git
+
+          useradd -m -G wheel builder
+          echo "builder ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/builder
+          chown -R builder:builder /home/builder
+
+          su - builder -c "git clone https://github.com/almuhdilkarim/karamel/ /home/builder/tmp"
+          su - builder -c "cp -fr /home/builder/tmp/radova /home/builder/worker"
+          su - builder -c "rm -fr /home/builder/tmp"
+
+          su - builder -c "cd /home/builder/worker && MAKEFLAGS=-j\$(nproc) makepkg -s --noconfirm --needed"
+          ls -lh /home/builder/worker/
+
+          # copy to host runner directory
+          cp /home/builder/worker/linux-radova-*.pkg.tar.zst "${GITHUB_WORKSPACE}/"
+
+      - name: 3. Reserve kernel artifacts
+        uses: actions/upload-artifact@v5
+        with:
+          name: linux-radova
+          if-no-files-found: error
+          path: linux-radova-*.pkg.tar.zst
