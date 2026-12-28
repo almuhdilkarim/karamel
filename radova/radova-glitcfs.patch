@@ -1,23 +1,19 @@
-# Filtered for Linux 7.4 (Desktop / Flatpak / Podman)
-# Dropped:
-# - radova-secure.patch (risks breaking CLONE_NEWUSER for Flatpak/Podman when set to 0)
-# - kernel/locking/rwsem.c & drivers/Makefile from radova-clears (high contention/boot risk)
-# - Duplicate HZ_750 hunk & cpufreq_ondemand.c tuning from radova-glitcfs (redundant with HZ_500 / schedutil)
+# ==============================================================================
+# Radova Linux 7.4 Kernel Patchset - GliTCFS
+# Maintainer : Al Muhdil Karim <null@yuros.org>
+# Target     : Linux 7.4 (Desktop / Flatpak / Podman)
+# Apply      : patch --dry-run -Np1 -i radova-glitcfs_np.patch
 #
-# Note: Verify each hunk against Linux 7.4 with `git apply --check` before building,
-# as older index hashes and wait-queue APIs may need minor context adjustments.
+# Dropped / Excluded:
+# - radova-secure.patch (CLONE_NEWUSER / Flatpak / Podman compatibility risk)
+# - kernel/locking/rwsem.c & drivers/Makefile (high contention / boot risk)
+# - Duplicate HZ_750 hunk & cpufreq_ondemand.c (redundant with HZ_500/schedutil)
+# ==============================================================================
 
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: Arjan van de Ven <arjan@linux.intel.com>
-Date: Mon, 14 Mar 2016 11:10:58 -0600
-Subject: [PATCH] pci pme wakeups
-
-Reduce wakeups for PME checks, which are a workaround for miswired
-boards (sadly, too many of them) in laptops.
----
- drivers/pci/pci.c | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
-
+# [Patch 1/4] pci: reduce PME polling wakeups on miswired laptop boards
+# Origin: Arjan van de Ven (Clear Linux)
+# Note  : Adjust PME_TIMEOUT from 1000ms to 4000ms; avoid duplicate apply if
+#         already present in radova-clears_np.patch.
 diff --git a/drivers/pci/pci.c b/drivers/pci/pci.c
 index c9338f9..6974fbf 100644
 --- a/drivers/pci/pci.c
@@ -31,19 +27,11 @@ index c9338f9..6974fbf 100644
  
  static void pci_dev_d3_sleep(struct pci_dev *dev)
  {
--- 
-2.55.0
 
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: Arjan van de Ven <arjan@linux.intel.com>
-Date: Fri, 6 Jan 2017 15:34:09 +0000
-Subject: [PATCH] ipv4/tcp: allow the memory tuning for tcp to go a little
- bigger than default
-
----
- net/ipv4/tcp.c | 4 ++--
- 1 file changed, 2 insertions(+), 2 deletions(-)
-
+# [Patch 2/4] ipv4/tcp: raise max_wshare/max_rshare socket memory ceiling
+# Origin: Arjan van de Ven (Clear Linux)
+# Note  : Bounded by nr_free_buffer_pages() pressure limits; verify context
+#         against Linux 7.4 tcp_init() before building.
 diff --git a/net/ipv4/tcp.c b/net/ipv4/tcp.c
 index 30c1142..4345075 100644
 --- a/net/ipv4/tcp.c
@@ -57,19 +45,10 @@ index 30c1142..4345075 100644
  	max_rshare = min(32UL*1024*1024, limit);
  
  	init_net.ipv4.sysctl_tcp_wmem[0] = PAGE_SIZE;
--- 
-2.55.0
 
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: Radova Maintainer <maint@radova.local>
-Date: Mon, 28 Dec 2026 00:00:00 +0000
-Subject: [PATCH] kernel/Kconfig.hz: add balanced HZ_500 option
-
-Keep HZ_500 as the single timer frequency addition from radova-glitcfs.
----
- kernel/Kconfig.hz | 8 ++++++++
- 1 file changed, 8 insertions(+)
-
+# [Patch 3/4] kernel/Kconfig.hz: add balanced HZ_500 timer frequency option
+# Origin: Radova Linux (Al Muhdil Karim)
+# Note  : Keep HZ_500 as the single timer frequency addition alongside BORE.
 diff --git a/kernel/Kconfig.hz b/kernel/Kconfig.hz
 --- a/kernel/Kconfig.hz
 +++ b/kernel/Kconfig.hz
@@ -86,20 +65,11 @@ diff --git a/kernel/Kconfig.hz b/kernel/Kconfig.hz
 +
  	config HZ_1000
  		bool "1000 HZ"
--- 
-2.55.0
 
-From cba31b19f8c38696b13ba48e0e8b6dbe747d6bae Mon Sep 17 00:00:00 2001
-From: Alexandre Frade <admfrade@gmail.com>
-Date: Mon, 29 Jan 2018 17:31:25 +0000
-Subject: [PATCH] mm/vmscan: set default vm_swappiness to 30
-
-Signed-off-by: Alexandre Frade <admfrade@gmail.com>
-Signed-off-by: Alexandre Frade <kernel@xanmod.org>
----
- mm/vmscan.c | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
-
+# [Patch 4/4] mm/vmscan: set default vm_swappiness to 30
+# Origin: Alexandre Frade (XanMod)
+# Note  : Reduces aggressive swap-out on desktop workloads while preserving
+#         reclaim safety under memory pressure.
 diff --git a/mm/vmscan.c b/mm/vmscan.c
 index 5b7b8d4f5297..549684b29418 100644
 --- a/mm/vmscan.c

@@ -1,33 +1,16 @@
-From ea9cfb7708467180e5db4d7025027c805be8621d Mon Sep 17 00:00:00 2001
-From: Masahito S <firelzrd@gmail.com>
-Date: Wed, 23 Dec 2026 07:32:20 +0900
-Subject: [PATCH] linux7.4-rc7-bore-7.1.0r2 (comment cleanup for Radova 7.4)
+# ==============================================================================
+# Radova Linux 7.4 Kernel Patchset - BORE Scheduler (patch -Np1)
+# Maintainer : Al Muhdil Karim <null@yuros.org>
+# Upstream   : BORE v7.1.0r2 (Masahito Suzuki <firelzrd@gmail.com>)
+# Target     : Linux 7.4 (Desktop / Flatpak / Podman)
+# Apply      : patch --dry-run -Np1 -i radova-boresh_np.patch
+# Notes      :
+# - Normalized the inverted #endif comment label in kernel/sched/fair.c.
+# - Uses reweight_task_fair() for Linux 7.3+ EEVDF/PELT consistency.
+# - Strip mbox headers/trailers so GNU patch(1) applies cleanly with -Np1.
+# ==============================================================================
 
-# Notes for Linux 7.4 build verification:
-# - Fixed inverted `#endif /* !CONFIG_SCHED_BORE */` comment in place_entity()
-#   inside kernel/sched/fair.c (logic was already valid).
-# - Verify `git apply --check` / `git am --3way` against final Linux 7.4 tree
-#   before running `makepkg -od`.
-
----
- include/linux/sched.h        |  29 ++
- include/linux/sched/bore.h   |  67 ++++
- init/Kconfig                 |  17 +
- kernel/Kconfig.hz            |  17 +
- kernel/exit.c                |   4 +
- kernel/fork.c                |  13 +
- kernel/futex/waitwake.c      |  11 +
- kernel/sched/Makefile        |   1 +
- kernel/sched/bore.c          | 753 +++++++++++++++++++++++++++++++++++
- kernel/sched/build_utility.c |   4 +
- kernel/sched/core.c          |  16 +
- kernel/sched/debug.c         |  61 +++
- kernel/sched/fair.c          | 171 +++++++-
- kernel/sched/sched.h         |   9 +
- 14 files changed, 1163 insertions(+), 10 deletions(-)
- create mode 100644 include/linux/sched/bore.h
- create mode 100644 kernel/sched/bore.c
-
+# [File 1/14] include/linux/sched.h: add BORE burst context to task_struct
 diff --git a/include/linux/sched.h b/include/linux/sched.h
 index adde12445b..d6eb761cc7 100644
 --- a/include/linux/sched.h
@@ -75,6 +58,8 @@ index adde12445b..d6eb761cc7 100644
  	const struct sched_class	*sched_class;
  
  #ifdef CONFIG_SCHED_CORE
+
+# [File 2/14] include/linux/sched/bore.h: declare BORE scheduler API
 diff --git a/include/linux/sched/bore.h b/include/linux/sched/bore.h
 new file mode 100644
 index 0000000000..cd30599e55
@@ -148,6 +133,8 @@ index 0000000000..cd30599e55
 +#endif
 +
 +#endif /* _KERNEL_SCHED_BORE_H */
+
+# [File 3/14] init/Kconfig: add CONFIG_SCHED_BORE option
 diff --git a/init/Kconfig b/init/Kconfig
 index c8a7cfa60a..0983e0a6cf 100644
 --- a/init/Kconfig
@@ -176,6 +163,8 @@ index c8a7cfa60a..0983e0a6cf 100644
  config SCHED_AUTOGROUP
  	bool "Automatic process group scheduling"
  	select CGROUPS
+
+# [File 4/14] kernel/Kconfig.hz: add CONFIG_MIN_BASE_SLICE_NS lower bound
 diff --git a/kernel/Kconfig.hz b/kernel/Kconfig.hz
 index ce1435cb08..9eee2005e2 100644
 --- a/kernel/Kconfig.hz
@@ -201,6 +190,8 @@ index ce1435cb08..9eee2005e2 100644
 +	 Setting this value too high can cause the system to boot with
 +	 an unnecessarily large base slice, resulting in high scheduling
 +	 latency and poor system responsiveness.
+
+# [File 5/14] kernel/exit.c: RCU-safe sibling removal under CONFIG_SCHED_BORE
 diff --git a/kernel/exit.c b/kernel/exit.c
 index d5e7bc2af8..8bec67f213 100644
 --- a/kernel/exit.c
@@ -217,6 +208,8 @@ index d5e7bc2af8..8bec67f213 100644
  		__this_cpu_dec(process_counts);
  	}
  	list_del_rcu(&p->thread_node);
+
+# [File 6/14] kernel/fork.c: hook fork accounting and RCU sibling list updates
 diff --git a/kernel/fork.c b/kernel/fork.c
 index 19c2cf8dd9..0a7e75f57e 100644
 --- a/kernel/fork.c
@@ -256,6 +249,8 @@ index 19c2cf8dd9..0a7e75f57e 100644
  			list_add_tail_rcu(&p->tasks, &init_task.tasks);
  			attach_pid(p, PIDTYPE_TGID);
  			attach_pid(p, PIDTYPE_PGID);
+
+# [File 7/14] kernel/futex/waitwake.c: track futex wait state for BORE
 diff --git a/kernel/futex/waitwake.c b/kernel/futex/waitwake.c
 index cf18309e57..4afa9821aa 100644
 --- a/kernel/futex/waitwake.c
@@ -286,6 +281,8 @@ index cf18309e57..4afa9821aa 100644
  	}
  	__set_current_state(TASK_RUNNING);
  }
+
+# [File 8/14] kernel/sched/Makefile: compile bore.o when CONFIG_SCHED_BORE is set
 diff --git a/kernel/sched/Makefile b/kernel/sched/Makefile
 index b1f1a36703..f95a7b3d5a 100644
 --- a/kernel/sched/Makefile
@@ -295,6 +292,8 @@ index b1f1a36703..f95a7b3d5a 100644
  obj-y += build_policy.o
  obj-y += build_utility.o
 +obj-$(CONFIG_SCHED_BORE) += bore.o
+
+# [File 9/14] kernel/sched/bore.c: core BORE v7.1.0r2 implementation
 diff --git a/kernel/sched/bore.c b/kernel/sched/bore.c
 new file mode 100644
 index 0000000000..049280db23
@@ -1054,6 +1053,8 @@ index 0000000000..049280db23
 +#endif /* CONFIG_PROC_FS */
 +
 +#endif /* CONFIG_SCHED_BORE */
+
+# [File 10/14] kernel/sched/build_utility.c: include bore.h in scheduler build unit
 diff --git a/kernel/sched/build_utility.c b/kernel/sched/build_utility.c
 index e2cf3b08d4..aad2259302 100644
 --- a/kernel/sched/build_utility.c
@@ -1069,6 +1070,8 @@ index e2cf3b08d4..aad2259302 100644
  #include "clock.c"
  
  #ifdef CONFIG_CGROUP_CPUACCT
+
+# [File 11/14] kernel/sched/core.c: hook load weights and bore_init()
 diff --git a/kernel/sched/core.c b/kernel/sched/core.c
 index 514c4b5290..71bf205de4 100644
 --- a/kernel/sched/core.c
@@ -1119,6 +1122,8 @@ index 514c4b5290..71bf205de4 100644
  	wait_bit_init();
  
  #ifdef CONFIG_FAIR_GROUP_SCHED
+
+# [File 12/14] kernel/sched/debug.c: expose min_base_slice_ns and BORE score
 diff --git a/kernel/sched/debug.c b/kernel/sched/debug.c
 index dcf9b1daf3..22c6193634 100644
 --- a/kernel/sched/debug.c
@@ -1225,6 +1230,8 @@ index dcf9b1daf3..22c6193634 100644
  	P(se.avg.load_sum);
  	P(se.avg.runnable_sum);
  	P(se.avg.util_sum);
+
+# [File 13/14] kernel/sched/fair.c: integrate BORE into EEVDF fair class
 diff --git a/kernel/sched/fair.c b/kernel/sched/fair.c
 index 96e6a3b1b3..a0bc7393c1 100644
 --- a/kernel/sched/fair.c
@@ -1582,6 +1589,8 @@ index 96e6a3b1b3..a0bc7393c1 100644
  
  	set_task_max_allowed_capacity(p);
  
+
+# [File 14/14] kernel/sched/sched.h: declare BORE scheduler hooks and tunables
 diff --git a/kernel/sched/sched.h b/kernel/sched/sched.h
 index 804c703176..155343d388 100644
 --- a/kernel/sched/sched.h
@@ -1611,6 +1620,3 @@ index 804c703176..155343d388 100644
  
  extern int sysctl_resched_latency_warn_ms;
  extern int sysctl_resched_latency_warn_once;
--- 
-2.34.1
-

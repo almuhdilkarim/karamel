@@ -1,13 +1,21 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: Arjan van de Ven <arjan@linux.intel.com>
-Date: Mon, 14 Mar 2016 11:10:58 -0600
-Subject: [PATCH] pci pme wakeups
-
-Reduce wakeups for PME checks, which are a workaround for miswired
-boards (sadly, too many of them) in laptops.
----
- drivers/pci/pci.c | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
+# ==============================================================================
+# Radova Linux 7.4 Kernel Patchset - Clears
+# Maintainer : Al Muhdil Karim <null@yuros.org>
+# Target     : Linux 7.4 (Desktop / Flatpak / Podman)
+# Apply      : patch --dry-run -Np1 -i radova-glitcfs_np.patch
+#
+# Included hunks:
+# - drivers/pci/pci.c: raise PME_TIMEOUT from 1000 to 4000 ms to cut
+#   polling wakeups on boards with miswired PME signaling.
+# - net/ipv4/tcp.c: raise max_wshare (16 MiB) and max_rshare (32 MiB)
+#   within nr_free_buffer_pages() pressure bounds.
+# - include/linux/wait.h, kernel/sched/wait.c, net/ipv4/inet_connection_sock.c:
+#   LIFO exclusive waitqueue helpers for accept() cache locality (verify
+#   against 7.4 waitqueue APIs before shipping).
+#
+# Excluded/deferred: rwsem spin edits, drivers/Makefile reordering,
+# duplicate HZ overrides, and CONFIG_ZENIFY.
+# ==============================================================================
 
 diff --git a/drivers/pci/pci.c b/drivers/pci/pci.c
 index c9338f9..6974fbf 100644
@@ -22,19 +30,6 @@ index c9338f9..6974fbf 100644
  
  static void pci_dev_d3_sleep(struct pci_dev *dev)
  {
--- 
-2.55.0
-
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: Arjan van de Ven <arjan@linux.intel.com>
-Date: Fri, 6 Jan 2017 15:34:09 +0000
-Subject: [PATCH] ipv4/tcp: allow the memory tuning for tcp to go a little
- bigger than default
-
----
- net/ipv4/tcp.c | 4 ++--
- 1 file changed, 2 insertions(+), 2 deletions(-)
-
 diff --git a/net/ipv4/tcp.c b/net/ipv4/tcp.c
 index 30c1142..4345075 100644
 --- a/net/ipv4/tcp.c
@@ -48,22 +43,6 @@ index 30c1142..4345075 100644
  	max_rshare = min(32UL*1024*1024, limit);
  
  	init_net.ipv4.sysctl_tcp_wmem[0] = PAGE_SIZE;
--- 
-2.55.0
-
-From 48dc9669f8db68adc480ffc2698ed8204440e45b Mon Sep 17 00:00:00 2001
-From: Arjan van de Ven <arjan@linux.intel.com>
-Date: Thu, 13 Dec 2018 01:00:49 +0000
-Subject: [PATCH 2/9] sched/wait: Do accept() in LIFO order for cache
- efficiency
-
-Signed-off-by: Alexandre Frade <kernel@xanmod.org>
----
- include/linux/wait.h            |  2 ++
- kernel/sched/wait.c             | 24 ++++++++++++++++++++++++
- net/ipv4/inet_connection_sock.c |  2 +-
- 3 files changed, 27 insertions(+), 1 deletion(-)
-
 diff --git a/include/linux/wait.h b/include/linux/wait.h
 index a0307b516b09..edc21128f387 100644
 --- a/include/linux/wait.h
@@ -139,5 +118,3 @@ index f2c43f67187d..9885bfb429a2 100644
  					  TASK_INTERRUPTIBLE);
  		release_sock(sk);
  		if (reqsk_queue_empty(&icsk->icsk_accept_queue))
--- 
-2.39.1
