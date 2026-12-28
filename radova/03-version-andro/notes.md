@@ -34,7 +34,6 @@ Code snippet
 makedepends=(
 	bc
 	binutils
-	bindgen
 	clang
 	cpio
 	gettext
