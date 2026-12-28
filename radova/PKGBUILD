@@ -9,17 +9,23 @@ url='https://www.kernel.org/'
 license=('GPL-2.0-only')
 
 makedepends=(
-	bc
+    bc
 	binutils
+	bindgen
+	clang
 	cpio
 	gettext
 	glibc
 	libelf
 	libgcc
+	llvm
 	openssl
 	pahole
 	perl
 	python
+	rust
+	rust-bindgen
+	rust-src
 	tar
 	xxhash
 	xz

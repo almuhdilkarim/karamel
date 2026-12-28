@@ -9,13 +9,54 @@ rust rust-bindgen rust-src
 final packages
 pacman -Syu --noconfirm --needed base-devel clang lld llvm bc libelf pahole tar xz zstd git rust rust-bindgen rust-src
 
-# add config
+# enable config
 CONFIG_RUST=y
 CONFIG_ANDROID_BINDER_IPC_RUST=y
 CONFIG_ANDROID_BINDERFS=y
 CONFIG_ANDROID_BINDER_DEVICES=""
 CONFIG_MEMFD_CREATE=y
 CONFIG_PSI=y
+
+# disable config
+
+```
+# CONFIG_GCC_PLUGINS is not set
+# CONFIG_GCC_PLUGIN_LATENT_ENTROPY is not set
+```
+
+1. Sinkronisasi Dependensi (linux-radova_2.yml & PKGBUILD)
+
+Di workflow kamu sudah ada rust rust-bindgen rust-src, tetapi di PKGBUILD daftar makedepends belum menyertakan ketiganya—padahal makepkg -s mengecek makedepends dari PKGBUILD. Selain itu, di PKGBUILD kamu ada clang / llvm yang tidak terpakai jika build tetap memakai GCC (CONFIG_CC_IS_GCC=y), sementara bindgen membutuhkan libclang (sudah ditarik oleh rust-bindgen).
+
+Tambahkan ke makedepends di PKGBUILD:
+Code snippet
+```
+makedepends=(
+	bc
+	binutils
+	bindgen
+	clang
+	cpio
+	gettext
+	glibc
+	libelf
+	libgcc
+	llvm
+	openssl
+	pahole
+	perl
+	python
+	rust
+	rust-bindgen
+	rust-src
+	tar
+	xxhash
+	xz
+	zlib
+	zstd
+)
+```
+(Catatan: di Arch Linux paketnya rust-bindgen; hindari memasang bindgen ganda jika tidak perlu, cukup rust-bindgen.)
 
 
 To build and run Waydroid on Arch Linux with Linux Kernel 7.4, configure your kernel build dependencies and linux-tkg / PKGBUILD settings to support the Rust Binder driver, then install Waydroid from the official extra repository. [1] (https://bbs.archlinux.org/viewtopic.php?id=303763), [2] (https://waydroid.org/guides/waydroid-arch-linux/)
@@ -69,3 +110,11 @@ sudo waydroid-extras install libndk   # AMD
 Use code with caution.
 Would you like:
 A GitHub Actions PKGBUILD / linux-tkg snippet that injects these Rust Binder flags automatically during CI buildsInstructions for Google Play certification (android_id registration) so Play Store apps sign in properlyWayland compositor tweaks (e.g., multi-window mode or resolution scaling for Hyprland/Sway/KDE)
+
+
+# verification
+
+```
+ls -la /dev/binderfs /dev/binder* 2>/dev/null || true
+zgrep -E 'CONFIG_ANDROID_BINDER|CONFIG_RUST=' /proc/config.gz
+```
