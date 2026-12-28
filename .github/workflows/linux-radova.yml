@@ -31,7 +31,7 @@ jobs:
       - name: 1. Compiling Kernel Sources
         run: |
           set -euo pipefail
-          pacman -Syu --noconfirm --needed base-devel clang lld llvm bc libelf pahole tar xz zstd git rust rust-bindgen rust-src
+          pacman -Syu --noconfirm --needed base-devel clang lld llvm bc libelf pahole tar xz zstd git ccache rust rust-bindgen rust-src
 
           useradd -m -G wheel builder
           echo "builder ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/builder
