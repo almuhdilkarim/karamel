@@ -35,12 +35,16 @@ source=(
 	"https://raw.githubusercontent.com/firelzrd/bore-scheduler/refs/heads/main/patches/stable/${_srcbore}"
   	"https://cdn.kernel.org/pub/linux/kernel/v7.x/${_srcname}.tar.xz"
 	"radova-glitch.patch"
+	"radova-clears.patch"
+	"radova-boresh.patch"
+	"radova-glitcfs.patch"
   	"config.x86_64"
 )
 
 
 # fill sha256sums using updpkgsums
 sha256sums=(
+  'SKIP'
   'SKIP'
   'SKIP'
   'SKIP'
@@ -66,6 +70,15 @@ prepare() {
 
 	echo "Applying glitched patch..."
 	patch -Np1 -i "${srcdir}/radova-glitch.patch"
+
+	echo "Applying cleareds patch..."
+	patch -Np1 -i "${srcdir}/radova-clears.patch"
+
+	echo "Applying glitchcf patch..."
+	patch -Np1 -i "${srcdir}/radova-glitcfs.patch"
+
+	echo "Applying boresh patch..."
+	patch -Np1 -i "${srcdir}/radova-boresh.patch"
 
     echo "Setting config..."
     cp ../config.x86_64 .config
