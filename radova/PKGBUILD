@@ -87,8 +87,6 @@ prepare() {
 	echo ""
 	patch -Np1 -i "${srcdir}/radova-glitcfs.patch"
 
-
-
     echo "Setting config..."
     cp ../config.x86_64 .config
     make olddefconfig
