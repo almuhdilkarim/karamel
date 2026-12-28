@@ -63,5 +63,5 @@ diff --git a/kernel/Kconfig.hz b/kernel/Kconfig.hz
 +	 on desktops with great smoothness without increasing CPU power
 +	 consumption and sacrificing the battery life on laptops.
 +
- 	config HZ_750
- 		bool "750 HZ"
+ 	config HZ_500
+ 		bool "500 HZ"
