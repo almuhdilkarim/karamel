@@ -36,14 +36,12 @@ source=(
   	"https://cdn.kernel.org/pub/linux/kernel/v7.x/${_srcname}.tar.xz"
 	"radova-glitch.patch"
 	"radova-clears.patch"
-	"radova-glitcfs.patch"
   	"config.x86_64"
 )
 
 
 # fill sha256sums using updpkgsums
 sha256sums=(
-  'SKIP'
   'SKIP'
   'SKIP'
   'SKIP'
@@ -80,10 +78,6 @@ prepare() {
 	echo ""
 	patch -Np1 -i "${srcdir}/radova-clears.patch"
 
-	echo ""
-	echo "[PATCH 4] -- Applying glitchcf patch..."
-	echo ""
-	patch -Np1 -i "${srcdir}/radova-glitcfs.patch"
 
     echo "Setting config..."
     cp ../config.x86_64 .config

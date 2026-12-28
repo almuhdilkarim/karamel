@@ -1,21 +1,21 @@
 #--------------------------------------------------------
-# LINUX RADOVA - RAVENS LEVEL-01 PROTOCOLS
-# bootram preset file for the Ravens Linux
+# LINUX RADOVA - LEVEL-01 RAVENS PROTOCOLS
+# bootram preset file for the Linux Images
 #--------------------------------------------------------
 
 ALL_config="/etc/mkinitcpio.d/default.conf"
-ALL_kver="/boot/kernel/vmlinuz-linux-vanila"
-#ALL_kerneldest="/boot/vmlinuz-linux-vanila"
+ALL_kver="/boot/kernel/vmlinuz-linux-radova"
+ALL_kerneldest="/boot/vmlinuz-linux-radova"
 
 PRESETS=('default')
 #PRESETS=('default' 'fallback')
 
 #default_config="/etc/mkinitcpio.d/primary.conf"
-#default_image="/boot/kernel/initramfs-linux-vanila.img"
-default_uki="/boot/efi/linux/linux-vanila.efi"
+#default_image="/boot/kernel/initramfs-linux-radova.img"
+default_uki="/boot/efi/linux/linux-radova.efi"
 #default_options="--splash /usr/share/systemd/bootctl/splash-arch.bmp"
 
 #fallback_config="/etc/mkinitcpio.d/recovery.conf"
 #fallback_image="/boot/kernel/initramfs-linux-lts-fallback.img"
-#fallback_uki="/boot/efi/linux/linux-vanila-fallback.efi"
+#fallback_uki="/boot/efi/linux/linux-radova-fallback.efi"
 #fallback_options="-S autodetect"

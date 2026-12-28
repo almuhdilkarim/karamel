@@ -2,21 +2,35 @@
 # Radova Linux 7.4 Kernel Patchset - Clears
 # Maintainer : Al Muhdil Karim <null@yuros.org>
 # Target     : Linux 7.4 (Desktop / Flatpak / Podman)
-# Apply      : patch --dry-run -Np1 -i radova-glitcfs_np.patch
-#
-# Included hunks:
-# - drivers/pci/pci.c: raise PME_TIMEOUT from 1000 to 4000 ms to cut
-#   polling wakeups on boards with miswired PME signaling.
-# - net/ipv4/tcp.c: raise max_wshare (16 MiB) and max_rshare (32 MiB)
-#   within nr_free_buffer_pages() pressure bounds.
-# - include/linux/wait.h, kernel/sched/wait.c, net/ipv4/inet_connection_sock.c:
-#   LIFO exclusive waitqueue helpers for accept() cache locality (verify
-#   against 7.4 waitqueue APIs before shipping).
-#
-# Excluded/deferred: rwsem spin edits, drivers/Makefile reordering,
-# duplicate HZ overrides, and CONFIG_ZENIFY.
+# Apply      : patch --dry-run -Np1 -i radova-clears.patch
 # ==============================================================================
 
+diff --git a/drivers/pci/pci.c b/drivers/pci/pci.c
+index c9338f9..6974fbf 100644
+--- a/drivers/pci/pci.c
++++ b/drivers/pci/pci.c
+@@ -62,7 +62,7 @@ struct pci_pme_device {
+ 	struct pci_dev *dev;
+ };
+ 
+-#define PME_TIMEOUT 1000 /* How long between PME checks */
++#define PME_TIMEOUT 4000 /* How long between PME checks */
+ 
+ static void pci_dev_d3_sleep(struct pci_dev *dev)
+ {
+diff --git a/net/ipv4/tcp.c b/net/ipv4/tcp.c
+index 30c1142..4345075 100644
+--- a/net/ipv4/tcp.c
++++ b/net/ipv4/tcp.c
+@@ -5226,7 +5226,7 @@ void __init tcp_init(void)
+ 	tcp_init_mem();
+ 	/* Set per-socket limits to no more than 1/128 the pressure threshold */
+ 	limit = nr_free_buffer_pages() << (PAGE_SHIFT - 7);
+-	max_wshare = min(4UL*1024*1024, limit);
++	max_wshare = min(16UL*1024*1024, limit);
+ 	max_rshare = min(32UL*1024*1024, limit);
+ 
+ 	init_net.ipv4.sysctl_tcp_wmem[0] = PAGE_SIZE;
 diff --git a/include/linux/wait.h b/include/linux/wait.h
 index a0307b516b09..edc21128f387 100644
 --- a/include/linux/wait.h
