@@ -12501,9 +12501,9 @@ CONFIG_SCHED_BORE=y
 
 
 #
-# Binder Support
+# Android Support
 #
-# Enable bore scheduler
+# Enable android kernel module
 CONFIG_ANDROID_BINDERFS=y
 CONFIG_ANDROID_BINDER_IPC_RUST=y
 CONFIG_ANDROID_BINDER_DEVICES="binder,hwbinder,vndbinder"
