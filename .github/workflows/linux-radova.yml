@@ -1,4 +1,4 @@
-name: build-linux-radovas
+name: build-linux-radova
 
 on:
   workflow_dispatch:
