@@ -67,12 +67,28 @@ sudo pacman -S --needed rust rust-bindgen rust-src
 Use code with caution.
 (If using a custom PKGBUILD, add rust, rust-bindgen, and rust-src to the makedepends array.)
 • linux-tkg customization.cfg: Make sure Rust is not disabled in your config (_rust_disable="false"), and append the Binder options to your custom kernel config fragment (linux-tkg-userpatches or custom .cfg):ini
+version 1
+```
 CONFIG_RUST=y
 CONFIG_ANDROID_BINDER_IPC_RUST=y
 CONFIG_ANDROID_BINDERFS=y
 CONFIG_ANDROID_BINDER_DEVICES=""
 CONFIG_MEMFD_CREATE=y
 CONFIG_PSI=y
+```
+
+version 2
+```
+CONFIG_RUST=y
+CONFIG_MMU=y
+CONFIG_NET=y
+CONFIG_ANDROID_BINDER_IPC_RUST=y
+CONFIG_ANDROID_BINDER_DEVICES="binder,hwbinder,vndbinder"
+CONFIG_MEMFD_CREATE=y
+CONFIG_PSI=y
+```
+
+
 Use code with caution.
 • Note on binder_linux-dkms: Do not install binder_linux-dkms from the AUR on Kernel 7.4; out-of-tree C binder DKMS modules fail to build against 7.4's removed C binder headers, and built-in CONFIG_ANDROID_BINDER_IPC_RUST=y replaces it completely. [1] (https://github.com/frogging-family/linux-tkg), [2] (https://bbs.archlinux.org/viewtopic.php?id=303763)
 
